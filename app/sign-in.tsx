@@ -1,3 +1,4 @@
+import { clubSection } from '../src/features/club/sections';
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -21,8 +22,9 @@ import {
 import { en } from '../src/locales/en';
 export default function SignIn() {
   const { t } = useLanguage();
-  const { next, id, mode, copy, scope } = useLocalSearchParams<{
+  const { next, id, mode, copy, scope, section } = useLocalSearchParams<{
     next?: string;
+    section?: string;
     id?: string;
     mode?: string;
     copy?: string;
@@ -55,7 +57,19 @@ export default function SignIn() {
       return (
         <Redirect href={{ pathname: '/attendance-session', params: { id } }} />
       );
-    if (next === 'club-admin') return <Redirect href="/club-admin" />;
+    if (next === 'club-admin')
+      return (
+        <Redirect
+          href={
+            section
+              ? {
+                  pathname: '/club-admin',
+                  params: { section: clubSection(section) },
+                }
+              : '/club-admin'
+          }
+        />
+      );
     if (next === 'notifications') return <Redirect href="/notifications" />;
     if (next === 'announcements') return <Redirect href="/announcements" />;
     if (next === 'announcement-editor')

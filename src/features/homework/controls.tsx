@@ -213,12 +213,19 @@ export function Brief({
   return (
     <Card>
       {status && (
-        <Badge
-          label={[status.submission, status.modification, status.grading]
-            .filter((v): v is string => !!v)
-            .map(t)
-            .join(' · ')}
-        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {(
+            [
+              ['Submission', status.submission],
+              ['Revision', status.modification],
+              ['Grading', status.grading],
+            ] as const
+          ).map(([kind, value]) =>
+            value ? (
+              <Badge key={kind} label={t(kind) + ' · ' + t(value)} />
+            ) : null,
+          )}
+        </View>
       )}
       <Heading>{a.title}</Heading>
       {a.joint && <Body>{t('Shared group submission')}</Body>}

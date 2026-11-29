@@ -1,3 +1,5 @@
+import { clubSection, clubSections, type ClubSection } from './sections';
+import { useTheme } from '../../theme/provider';
 import { useCallback, useState } from 'react';
 import { Clipboard, Platform, Text } from 'react-native';
 import { uuid } from 'expo';
@@ -128,21 +130,21 @@ function usePositions() {
     }, []),
   );
 }
-export function ClubAdmin({ actor }: { actor: string }) {
+export function ClubAdmin({
+  actor,
+  section: tab,
+}: {
+  actor: string;
+  section: ClubSection;
+}) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState('overview'),
-    [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState('');
+  const setTab = (value: string) =>
+    router.setParams({ section: clubSection(value) });
   return (
     <>
       <Choices
-        items={[
-          'overview',
-          'members',
-          'invites',
-          'positions',
-          'club',
-          'audit',
-        ].map((k) => [k, t(clubLabel(k))])}
+        items={clubSections.map((k) => [k, t(clubLabel(k))])}
         value={tab}
         onChange={(v) => {
           setFilter('');
@@ -246,6 +248,9 @@ function MemberList({ initial }: { initial: string }) {
           setPage(0);
         }}
       />
+      {groups.error && (
+        <FetchState error={groups.error} retry={groups.refresh} />
+      )}
       <Choices
         items={[
           ['', t('All groups')],
@@ -319,6 +324,15 @@ function MemberList({ initial }: { initial: string }) {
               });
               setPerson(null);
               return 'Saved';
+            } catch (error) {
+              if (
+                typeof error === 'object' &&
+                error &&
+                'message' in error &&
+                error.message === 'Record changed. Refresh and try again.'
+              )
+                setPerson(null);
+              throw error;
             } finally {
               await q.refresh();
             }
@@ -382,6 +396,8 @@ function MemberList({ initial }: { initial: string }) {
   );
 }
 function Invites({ initial }: { initial: string }) {
+  const { theme } = useTheme();
+  const [revoking, setRevoking] = useState<Invite | null>(null);
   const { t, dueLabel } = useLanguage(),
     [page, setPage] = useState(0),
     [code, setCode] = useState(''),
@@ -397,6 +413,28 @@ function Invites({ initial }: { initial: string }) {
           setIssue(true);
         }}
       />
+      <ConfirmDialog
+        visible={!!revoking}
+        title={t('Revoke invitation')}
+        message={
+          t('This invitation can no longer be used to join.') +
+          ' · ' +
+          (revoking?.id.slice(0, 8) ?? '')
+        }
+        busy={act.busy}
+        onCancel={() => setRevoking(null)}
+        confirmTitle={t('Revoke invitation')}
+        onConfirm={() =>
+          void act.run(async () => {
+            if (!revoking) return;
+            await clubRpc('club_invite_revoke', { p_id: revoking.id });
+            setRevoking(null);
+            await q.refresh();
+          })
+        }
+      >
+        <Messages action={act} />
+      </ConfirmDialog>
       <ConfirmDialog
         visible={issue}
         danger={false}
@@ -422,7 +460,13 @@ function Invites({ initial }: { initial: string }) {
       >
         {!!code && (
           <>
-            <Text selectable style={{ color: '#067d78', fontSize: 18 }}>
+            <Text
+              selectable
+              style={{
+                color: theme.color.primaryDark,
+                fontSize: theme.type.heading,
+              }}
+            >
               {code}
             </Text>
             <Button
@@ -456,12 +500,7 @@ function Invites({ initial }: { initial: string }) {
                 <Button
                   title={t('Revoke invitation')}
                   busy={act.busy}
-                  onPress={() =>
-                    void act.run(async () => {
-                      await clubRpc('club_invite_revoke', { p_id: x.id });
-                      await q.refresh();
-                    })
-                  }
+                  onPress={() => setRevoking(x)}
                 />
               )}
             </Card>
@@ -669,6 +708,7 @@ function History() {
         <FetchState error={q.error} retry={q.refresh} />
       ) : (
         <>
+          {q.data.length === 0 && <Body>{t('No matching actions.')}</Body>}
           {q.data.slice(0, 20).map((x) => (
             <Card key={x.id}>
               <Heading>{x.action}</Heading>

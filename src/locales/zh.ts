@@ -171,6 +171,12 @@ export const zh: Readonly<Record<string, string>> = {
   'This invitation can no longer be used to join.':
     '撤销后，学生无法再用此邀请码入会。',
   'Go to': '前往',
+  'Unsaved changes': '尚未保存的更改',
+  Revision: '重交要求',
+  Grading: '批改',
+  Submission: '提交',
+  'Planned feature': '规划中',
+  'No matching actions.': '没有符合条件的操作记录。',
   Teach: '研教',
   'Group Teach': '本组研教',
   'Appoint Teach': '任命研教',

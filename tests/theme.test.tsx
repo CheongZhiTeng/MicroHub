@@ -74,13 +74,13 @@ test('storage failure does not prevent a usable in-session appearance change', a
 });
 
 function luminance(hex: string) {
-  const [red, green, blue] = [1, 3, 5].map((start) => {
+  function linear(start: number) {
     const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
     return channel <= 0.04045
       ? channel / 12.92
       : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  }
+  return linear(1) * 0.2126 + linear(3) * 0.7152 + linear(5) * 0.0722;
 }
 
 test.each([theme, darkTheme])(

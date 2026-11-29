@@ -20,6 +20,8 @@ import {
   Badge,
   SectionTitle,
 } from '../src/components/ui';
+import { Paging } from '../src/features/homework/controls';
+import { pageSize } from '../src/features/homework/api';
 import { Access } from '../src/features/access';
 import { client } from '../src/lib/supabase';
 import { errorMessage } from '../src/lib/validation';
@@ -32,6 +34,7 @@ function Applications({ bilingual }: { bilingual: boolean }) {
   const { t, language, dayLabel } = useLanguage();
   const { width } = useWindowDimensions();
   const [decline, setDecline] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
   const generation = useRef(0);
   const [rows, setRows] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,10 +52,14 @@ function Applications({ bilingual }: { bilingual: boolean }) {
         )
         .eq('status', 'pending')
         .order('created_at')
-        .limit(30)
+        .order('id')
+        .range(page * pageSize, (page + 1) * pageSize)
         .returns<Application[]>();
       if (error) throw error;
-      if (requestId === generation.current) setRows(data ?? []);
+      if (requestId === generation.current) {
+        if (!data?.length && page > 0) setPage(page - 1);
+        setRows(data ?? []);
+      }
     } catch (error) {
       if (requestId !== generation.current) return;
       setError(errorMessage(error));
@@ -60,7 +67,7 @@ function Applications({ bilingual }: { bilingual: boolean }) {
     } finally {
       if (requestId === generation.current) setLoading(false);
     }
-  }, [bilingual]);
+  }, [bilingual, page]);
   // Remote query loading state is synchronized with its network request.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -109,7 +116,7 @@ function Applications({ bilingual }: { bilingual: boolean }) {
               <Body>{t('No applications are waiting for review.')}</Body>
             </Card>
           )}
-          {rows.map((row) => (
+          {rows.slice(0, pageSize).map((row) => (
             <Card
               key={row.id}
               style={
@@ -151,11 +158,7 @@ function Applications({ bilingual }: { bilingual: boolean }) {
             busy={busy}
             onPress={() => void load()}
           />
-          <Body>
-            {t(
-              'Showing up to 30 oldest applications. Reviewed applications leave this queue.          ',
-            )}
-          </Body>
+          <Paging page={page} count={rows.length} onChange={setPage} />
         </>
       )}
     </>
@@ -164,7 +167,11 @@ function Applications({ bilingual }: { bilingual: boolean }) {
 export default function Administration() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Administration')} subtitle={t('Membership applications')}>
+    <Screen
+      size="data"
+      title={t('Administration')}
+      subtitle={t('Membership applications')}
+    >
       <Access admin>
         {(identity) => (
           <>

@@ -241,7 +241,6 @@ export function ClubOverview({ teach = false }: { teach?: boolean }) {
         change={setScope}
         groups={teach ? groups.data : []}
       />
-      <MonthCalendar scope={scope} />
       <ContentGrid>
         <OverviewLink
           label={t('Assignment workspace')}
@@ -325,6 +324,7 @@ export function ClubOverview({ teach = false }: { teach?: boolean }) {
           )}
         </OverviewLink>
       </ContentGrid>
+      <MonthCalendar scope={scope} />
     </>
   );
 }

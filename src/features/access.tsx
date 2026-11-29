@@ -15,6 +15,7 @@ export function Access({
   ) => React.ReactNode;
   signInParams?: {
     next: string;
+    section?: string;
     id?: string;
     mode?: string;
     copy?: string;

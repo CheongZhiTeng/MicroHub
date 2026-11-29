@@ -132,8 +132,10 @@ module.exports = async function clubAdminBrowser({
   await desk.getByLabel('Reason for change').fill('Annual election');
   await click(desk, 'Confirm change');
   await desk.getByLabel('Reason for change').waitFor({ state: 'hidden' });
-  await login(phone, student, origin + '/club-admin/');
-  await click(phone, 'Committee positions');
+  await login(phone, student, origin + '/club-admin/?section=positions');
+  await phone
+    .getByRole('button', { name: 'New position', exact: true })
+    .waitFor();
   await click(phone, 'New position');
   const title = 'Secretary ' + student.studentId;
   await phone.getByLabel('Position name').fill(title);

@@ -47,13 +47,13 @@ export default function Home() {
   return (
     <Screen
       dashboard
+      size="workspace"
       header={<ClubHeader identity={identity} />}
       title={
         name
           ? t('Welcome back, {name}!').replace('{name}', name)
           : t('Welcome to your club')
       }
-      subtitle={t('A place to learn, collaborate, and grow together.')}
     >
       {loading ? (
         <Loading />
@@ -65,9 +65,6 @@ export default function Home() {
       ) : (
         identity && (
           <>
-            {identity.profile.status === 'active' && (
-              <IdentityStats identity={identity} />
-            )}
             {identity.profile.status === 'suspended' ? (
               <Card>
                 <Notice
@@ -139,6 +136,7 @@ export default function Home() {
             ) : (
               <>
                 <ClubOverview teach={identity.role === 'super_admin'} />
+                <IdentityStats identity={identity} />
                 <Card>
                   <Heading>{t('Your community')}</Heading>
                   <NavigationRow
