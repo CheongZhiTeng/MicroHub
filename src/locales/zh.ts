@@ -168,16 +168,16 @@ export const zh: Readonly<Record<string, string>> = {
   'Audience changed. Check the count again.': '人数已变动，请核对后再次发布。',
   'This queue has changed. Reload the next submission.':
     '这份提交已更新，请刷新批改队列。',
-  teach: '研教',
-  'Group teach': '本组研教',
-  'Appoint teach': '任命研教',
-  'Grant teach access and appoint': '授予研教权限并任命',
+  Teach: '研教',
+  'Group Teach': '本组研教',
+  'Appoint Teach': '任命研教',
+  'Grant Teach access and appoint': '授予研教权限并任命',
   'All classes': '全部课程',
   'Big class': '大课',
-  'An active teach is needed.': '请任命一位有管理权限的在任研教。',
+  'An active Teach is needed.': '请任命一位有管理权限的在任研教。',
   'Active teach access required': '此操作仅限在任研教。',
   'Unassigned members': '待分配成员',
-  'Resolve duplicate teach assignments':
+  'Resolve duplicate Teach assignments':
     '下列小组由同一位研教带领，请分别任命研教',
   'Show current groups': '查看现有小组',
   'Show archived groups': '查看已归档小组',

@@ -1,11 +1,20 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
 import { Access } from '../src/features/access';
 import { ClubAdmin } from '../src/features/club/manage';
-import { Screen, Notice } from '../src/components/ui';
+import { Button, Notice, Screen } from '../src/components/ui';
 import { useLanguage } from '../src/locales/provider';
 export default function AdminPage() {
   const { t } = useLanguage();
   return (
     <Screen title={t('Club administration')}>
+      <View style={{ alignSelf: 'flex-start' }}>
+        <Button
+          title={t('Back to home')}
+          variant="secondary"
+          onPress={() => router.replace('/(tabs)')}
+        />
+      </View>
       <Access admin signInParams={{ next: 'club-admin' }}>
         {(u) =>
           u.role === 'super_admin' ? (

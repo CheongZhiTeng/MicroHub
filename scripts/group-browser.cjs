@@ -34,10 +34,10 @@ module.exports = async function groupBrowser({
   const search = (p, q) => p.getByLabel('Search name or student ID').fill(q);
   await search(desk, teacher.studentId);
   await click(desk, 'Group tutor · ' + teacher.studentId);
-  await click(desk, 'Appoint teach');
+  await click(desk, 'Appoint Teach');
   await desk.getByLabel('Reason for change').fill('New teaching appointment');
   await click(desk, 'Confirm change');
-  await see(desk, 'Group tutor · ' + teacher.studentId + ' · Group teach');
+  await see(desk, 'Group tutor · ' + teacher.studentId + ' · Group Teach');
   await login(tablet, teacher, url);
   await tablet.getByText('Create group', { exact: true }).first().waitFor();
   if (await tablet.getByRole('button', { name: title, exact: true }).count())

@@ -105,5 +105,5 @@ export function officeLabel(office?: string | null) {
     ? 'President'
     : office === 'vice_president'
       ? 'Vice President'
-      : 'teach';
+      : 'Teach';
 }

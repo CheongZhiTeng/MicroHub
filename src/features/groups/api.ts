@@ -40,8 +40,8 @@ export type Change = {
 };
 export const actions: Record<string, string> = {
   create: 'Create group',
-  teacher: 'Appoint teach',
-  appoint_teach: 'Grant teach access and appoint',
+  teacher: 'Appoint Teach',
+  appoint_teach: 'Grant Teach access and appoint',
   assign: 'Assign student',
   transfer_out: 'Transfer out',
   promote: 'Appoint leader',

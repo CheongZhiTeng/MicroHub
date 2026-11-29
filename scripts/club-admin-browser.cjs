@@ -99,6 +99,15 @@ module.exports = async function clubAdminBrowser({
   const desk = await device(1200),
     phone = await device(390, 'dark');
   await login(desk, chief, origin + '/club-admin/');
+  await see(desk, 'Club administration');
+  await click(desk, 'Back to home');
+  await see(desk, 'Club calendar');
+  await click(desk, 'Account menu');
+  await see(desk, 'Club administration');
+  await desk.getByText('Club administration', { exact: true }).click();
+  await click(desk, 'Members');
+  await desk.getByLabel('Search members').fill(chief.studentId);
+  await see(desk, chief.studentId + ' · Teach');
   await click(desk, 'Invitations');
   await click(desk, 'New invitation');
   const issued = desk.waitForResponse((r) =>

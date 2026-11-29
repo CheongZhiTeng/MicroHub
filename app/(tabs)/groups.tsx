@@ -257,7 +257,7 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
             <Notice
               error
               text={
-                t('Resolve duplicate teach assignments') +
+                t('Resolve duplicate Teach assignments') +
                 ' · ' +
                 conflicts.map((g) => g.name).join(', ')
               }
@@ -354,7 +354,7 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
                         p.id === group.teacher_id &&
                         p.eligible &&
                         p.teach_access !== false,
-                    ) && <Notice text={t('An active teach is needed.')} />}
+                    ) && <Notice text={t('An active Teach is needed.')} />}
                   {group.manage &&
                     group.state !== 'archived' &&
                     !group.roster.some((p) => p.leader && p.eligible) && (
@@ -363,7 +363,7 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
                   {group.roster.filter(matches).map((p) => {
                     const role =
                       p.id === group.teacher_id
-                        ? 'Group teach'
+                        ? 'Group Teach'
                         : p.leader
                           ? 'Group leader'
                           : 'Student';
@@ -434,7 +434,7 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
                         !person.group_id &&
                         (!person.teacher || !person.teach_access) && (
                           <Button
-                            title={t('Appoint teach')}
+                            title={t('Appoint Teach')}
                             onPress={() =>
                               propose(
                                 person.teach_access

@@ -22,7 +22,7 @@ const identities = ['president', 'vice_president', 'teach', 'admin', 'member'];
 const labels: Record<string, string> = {
   president: 'President',
   vice_president: 'Vice President',
-  teach: 'teach',
+  teach: 'Teach',
   admin: 'Admin',
   member: 'Member',
   overview: 'Overview',
