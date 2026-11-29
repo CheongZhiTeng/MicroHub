@@ -50,7 +50,10 @@ export function ClubHeader({ identity }: { identity: Identity | null }) {
           size={42}
         />
       )}
-      <Brand subtitle={identity?.clubName ?? 'Your school club'} />
+      <Brand
+        compact={width < theme.breakpoint.medium || !!identity?.clubLogo}
+        subtitle={identity?.clubName ?? 'Your school club'}
+      />
       {identity?.member && identity.profile.status === 'active' && (
         <IconButton
           icon="bell"

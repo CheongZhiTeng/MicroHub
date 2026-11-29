@@ -23,4 +23,4 @@ Use [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) as the canonica
 
 ## UI/UX design reference
 
-[docs/design/README.md](docs/design/README.md) indexes the UI/UX knowledge base. The current design proposals and [implementation handoff](docs/implementation/ui-ux-overhaul/README.md) are available on the research branch. Follow the requirements and security rules above and use the current implementation as the baseline while proposals are under review.
+[docs/design/README.md](docs/design/README.md) indexes the UI/UX knowledge base. Before editing UI, read the applicable screen standard and the [implementation checkpoints](docs/implementation/ui-ux-overhaul/UI_UX_PROGRESS.md). Reuse shared theme tokens, controls and navigation. Verify bilingual, responsive and accessible states on supported platforms. Preserve backend authorization, data visibility, history and compatible links. Record implementation evidence and outstanding acceptance separately from proposed designs. Production deployment follows the user's explicit release authorization.

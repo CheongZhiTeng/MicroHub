@@ -33,17 +33,29 @@ import { Campus } from './illustrations/campus';
 
 export type InputHandle = React.ComponentRef<typeof TextInput>;
 
-export function Brand({ subtitle }: { subtitle?: string }) {
+export function Brand({
+  subtitle,
+  compact = false,
+}: {
+  subtitle?: string;
+  compact?: boolean;
+}) {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   const { t } = useLanguage();
   return (
     <View style={styles.brandRow}>
-      <View style={styles.logo}>
-        <Icon name="code" size={30} color="#FFFFFF" />
-      </View>
+      {!compact && (
+        <View style={styles.logo}>
+          <Icon name="code" size={30} color="#FFFFFF" />
+        </View>
+      )}
       <View style={styles.flex}>
-        <Text style={styles.brand}>MicroHub</Text>
+        <Text
+          style={[styles.brand, compact && { fontSize: theme.type.heading }]}
+        >
+          MicroHub
+        </Text>
         <Text style={styles.brandSubtitle}>
           {subtitle ?? t('Your school club, connected.')}
         </Text>
