@@ -376,3 +376,5 @@ Validation for this branch: TypeScript/ESLint/formatting, 77 application tests, 
 ## UI/UX 研究与设计交接
 
 2026-11-28 · 研究以 `32150ab`（已合入会长后台）为基线。研究分支仅提供文档，目标设计为 Proposed。详见 [设计索引](design/README.md)、[研究与实施最新状态](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md) 和 [Codex 实施入口](implementation/ui-ux-overhaul/ULTIMATE_CODEX_PROMPT.md)。
+
+GUI 实施分支的最新基线与验收数据见[专项进度](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md#phase-1--本地基线)。
