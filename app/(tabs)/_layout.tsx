@@ -6,13 +6,16 @@ import { Loading, Screen } from '../../src/components/ui';
 import { useSession } from '../../src/features/session';
 import { useTheme } from '../../src/theme/provider';
 import { useWindowDimensions } from 'react-native';
-import { en } from '../../src/locales/en';
+import { workNavigation } from '../../src/components/work-navigation';
+import { useIdentity } from '../../src/features/identity';
 export default function TabsLayout() {
   const { t } = useLanguage();
   const { theme } = useTheme();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
   const { session, loading, recovery } = useSession();
+  const { identity } = useIdentity();
+  const showWork = identity?.member && identity.profile.status === 'active';
   if (loading)
     return (
       <Screen title="MicroHub">
@@ -77,7 +80,8 @@ export default function TabsLayout() {
           fontWeight: '600',
         },
         tabBarStyle: {
-          display: width >= 1024 ? 'none' : 'flex',
+          display:
+            width >= theme.breakpoint.expanded || !showWork ? 'none' : 'flex',
           backgroundColor: theme.color.surface,
           borderTopColor: theme.color.border,
           borderTopLeftRadius: 24,
@@ -88,15 +92,7 @@ export default function TabsLayout() {
         },
       }}
     >
-      {(
-        [
-          ['index', en.home, 'home'],
-          ['homework', en.homework, 'homework'],
-          ['attendance', en.attendance, 'attendance'],
-          ['groups', 'My group', 'members'],
-          ['more', en.more, 'more'],
-        ] as const
-      ).map(([name, title, icon]) => (
+      {workNavigation.map(({ name, title, icon }) => (
         <Tabs.Screen
           key={name}
           name={name}

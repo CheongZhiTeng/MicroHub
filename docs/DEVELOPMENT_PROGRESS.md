@@ -380,3 +380,5 @@ Validation for this branch: TypeScript/ESLint/formatting, 77 application tests, 
 GUI 实施分支的最新基线与验收数据见[专项进度](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md#phase-1--本地基线)。
 
 实施分支已完成共享主题和控件首批变更，双主题对比测试通过。数据库接口和生产发布单独追踪。
+
+移动及桌面工作导航共用入口表。桌面增加日历直达，后台按已认证身份和旧库兼容条件路由。

@@ -168,6 +168,9 @@ export const zh: Readonly<Record<string, string>> = {
   'Audience changed. Check the count again.': '人数已变动，请核对后再次发布。',
   'This queue has changed. Reload the next submission.':
     '这份提交已更新，请刷新批改队列。',
+  'This invitation can no longer be used to join.':
+    '撤销后，学生无法再用此邀请码入会。',
+  'Go to': '前往',
   Teach: '研教',
   'Group Teach': '本组研教',
   'Appoint Teach': '任命研教',

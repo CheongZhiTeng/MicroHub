@@ -1,3 +1,4 @@
+import { workNavigation } from './work-navigation';
 import { useLanguage } from '../locales/provider';
 import { View, Text, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,11 +18,15 @@ function DesktopNavigation() {
   const path = usePathname();
   const member = identity?.member && identity.profile.status === 'active';
   const links: [string, Href, IconName][] = [
-    [t('Home'), '/', 'home'],
-    [t('Homework'), '/homework', 'homework'],
-    [t('Attendance'), '/attendance', 'attendance'],
-    [t('My group'), '/groups', 'members'],
-    [t('More'), '/more', 'more'],
+    ...workNavigation
+      .filter(
+        (item) => item.name === 'index' || (member && item.name !== 'more'),
+      )
+      .map(({ title, href, icon }): [string, Href, IconName] => [
+        t(title),
+        href,
+        icon,
+      ]),
     [t('Profile'), '/profile', 'user'],
     [t('Settings'), '/settings', 'settings'],
   ];
@@ -29,11 +34,17 @@ function DesktopNavigation() {
     links.push(
       [t('Members'), '/members', 'members'],
       [t('Announcements'), '/announcements', 'announcement'],
-      [t('Resources'), '/resources', 'book'],
+      [t('Events'), '/events', 'calendar'],
       [t('Notifications'), '/notifications', 'bell'],
     );
   if (member && identity.role !== 'member')
-    links.push([t('Administration'), '/administration', 'shield']);
+    links.push([
+      t('Administration'),
+      identity.role === 'super_admin' && identity.office !== undefined
+        ? '/club-admin'
+        : '/administration',
+      'shield',
+    ]);
   return (
     <SafeAreaView
       edges={['top', 'bottom', 'left']}
@@ -54,7 +65,8 @@ function DesktopNavigation() {
         {links.map(([label, href, icon]) => (
           <Link key={label} href={href} asChild>
             <MotionPressable
-              accessibilityLabel={`Go to ${label}`}
+              accessibilityLabel={t('Go to') + ' ' + label}
+              accessibilityState={{ selected: path === href }}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -90,7 +102,7 @@ export function AppShell({ children }: PropsWithChildren) {
   const path = usePathname();
   const { theme } = useTheme();
   const showSidebar =
-    width >= 1024 &&
+    width >= theme.breakpoint.expanded &&
     Boolean(session) &&
     !recovery &&
     !['/sign-in', '/register', '/recover'].includes(path);

@@ -613,10 +613,7 @@ async function main() {
           await click('Back to home');
         }
         // Native tab items are web links.
-        if (size.width >= 1024)
-          await page
-            .getByRole('link', { name: 'Go to More', exact: true })
-            .click();
+        if (size.width >= 1024) await page.goto(origin + basePath + '/more/');
         else await page.getByRole('tab', { name: /More/ }).click();
         await page
           .getByRole('button', { name: 'Settings', exact: true })
@@ -642,10 +639,7 @@ async function main() {
         await click('Back to home');
         // Role variation is restricted to this browser's intercepted HTTP fixture.
         role = 'admin';
-        if (size.width >= 1024)
-          await page
-            .getByRole('link', { name: 'Go to More', exact: true })
-            .click();
+        if (size.width >= 1024) await page.goto(origin + basePath + '/more/');
         else await page.getByRole('tab', { name: /More/ }).click();
         await click('Administration');
         await page.getByText('Jamie Lee', { exact: true }).waitFor();
