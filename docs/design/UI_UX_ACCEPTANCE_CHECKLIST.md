@@ -14,3 +14,7 @@
 - [ ] 更新开发日志、专项进度、多屏索引、Matrix 和相应 ADR；完成的证据指向提交和测试产出。
 
 细项见 [测试计划](../implementation/ui-ux-overhaul/TEST_PLAN.md)，未通过关键项禁止以完成状态收尾。
+
+## 首批实施 · 2026-11-29
+
+本轮已验证本地浏览器流程、双主题手机与桌面截图，并提供独立 Supabase 权限回归。真实设备读屏、托管联调及发布授权仍待完成。 [查看验收记录](../implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)

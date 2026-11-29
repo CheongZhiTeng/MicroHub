@@ -491,12 +491,14 @@ export function NavigationRow({
   subtitle,
   action,
   icon,
+  selected,
   onPress,
 }: {
   title: string;
   subtitle?: string;
   action?: string;
   icon: IconName;
+  selected?: boolean;
   onPress: () => void;
 }) {
   const { theme } = useTheme();
@@ -505,8 +507,17 @@ export function NavigationRow({
     <MotionPressable
       accessibilityRole="button"
       accessibilityLabel={action ? title + ' · ' + action : title}
+      aria-pressed={selected}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.navRow,
+        selected && {
+          backgroundColor: theme.color.subtle,
+          borderRadius: theme.radii.sm,
+        },
+        pressed && styles.pressed,
+      ]}
     >
       <View style={styles.iconTile}>
         <Icon name={icon} />
@@ -520,7 +531,11 @@ export function NavigationRow({
           </Text>
         )}
       </View>
-      <Icon name="chevron" size={18} color={theme.color.muted} />
+      <Icon
+        name={selected ? 'check' : 'chevron'}
+        size={18}
+        color={theme.color.muted}
+      />
     </MotionPressable>
   );
 }

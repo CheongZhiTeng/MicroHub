@@ -291,7 +291,14 @@ async function run() {
     await login(outsider, bob, link);
     await see(outsider, 'This assignment is unavailable to your account.');
     await click(staff, 'Refresh roster');
+    await see(staff, 'Select a recipient to review their work.');
     await click(staff, 'Homework Alice · ' + alice.studentId);
+    await staff
+      .getByRole('button', {
+        name: 'Homework Alice · ' + alice.studentId,
+        pressed: true,
+      })
+      .waitFor();
     await staff.getByLabel('Score (out of 10)').fill('8');
     await capture(staff, 'grading-desktop');
     await staff.getByLabel('Private feedback').fill('Private grading draft');
@@ -336,8 +343,18 @@ async function run() {
     );
     await click(staff, 'Version 2');
     await see(staff, 'Grade version 2');
+    await staff
+      .getByLabel('Private feedback')
+      .fill('Unsaved version two feedback');
+    await click(staff, 'Version 1');
+    await click(staff, 'Keep editing');
+    assert.equal(
+      await staff.getByLabel('Private feedback').inputValue(),
+      'Unsaved version two feedback',
+    );
     await staff.setViewportSize({ width: 390, height: 850 });
     await click(staff, 'Back to roster');
+    await click(staff, 'Discard changes');
     await click(staff, 'Homework Alice · ' + alice.studentId);
     await see(staff, 'Grade version 2');
     await staff.setViewportSize({ width: 1280, height: 850 });

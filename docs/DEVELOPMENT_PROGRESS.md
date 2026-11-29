@@ -1,5 +1,9 @@
 # Development progress
 
+## 首页、导航与批改工作区 · 2026-11-29
+
+独立分支 `codex/ui-ux-overhaul`。首页按当前班级范围优先显示作业与签到，批改名单随可用宽度调整，入会审核按页读取，学会后台分区支持安全登录返回。迁移文件没有变化。视觉对照、测试环境及待验收设备见[专项记录](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)。
+
 ## GUI 重构 Phase 0 · 2026-11-29
 
 `codex/ui-ux-overhaul` 接入研究 PR #1，核对最新 main 的权限后台、路由及与研究基线的差异。详见[专项进度](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)。后续仅在实施分支推进。

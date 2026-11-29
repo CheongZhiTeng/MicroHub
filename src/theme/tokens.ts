@@ -43,7 +43,7 @@ export const theme = {
   space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
   radii: { sm: 6, control: 10, card: 14, pill: 999 },
   radius: 18,
-  breakpoint: { medium: 640, expanded: 1024 },
+  breakpoint: { medium: 640, expanded: 1024, rosterSplit: 840 },
   measure: { auth: 440, reading: 840, workspace: 1160, data: 1360 },
   target: { minimum: 44, control: 48 },
   shadow: {

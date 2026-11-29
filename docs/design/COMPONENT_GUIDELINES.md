@@ -27,3 +27,7 @@ Proposed。首先延续 `src/components/ui.tsx`、`confirm-dialog.tsx`、`motion
 | Navigation Components                          | capability、destinations、active、unread（仅有真实数据）、back                         | 隐藏未授权链接但后端独立检查；可访问标签、保留来源及显示当前                       | Existing AppShell、AccountLinks、TabsLayout                       |
 
 保留作业 `StudentWork`、`FilePanel`、`Grading`、`Reports`、`GradingLibrary`、`Discussion` 与签到 `AttendanceOverview`、`AttendanceSession` 的业务归属。页面通用化通过组合，再按真实复用量拆分。当前 65 个大写导出入口的统计口径见 [基线](MICROHUB_CURRENT_STATE.md)。
+
+## 首批实施 · 2026-11-29
+
+共享控件已支持语义化提示、可见输入焦点及禁用对比。NavigationRow 的 selected 可选属性供名册标记当前成员；按钮名称保持稳定。 [查看验收记录](../implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)

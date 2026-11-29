@@ -754,6 +754,8 @@ export const zh: Readonly<Record<string, string>> = {
   'assigned ·': '人应交 ·',
   'Counts use the published roster. Submitted includes late work. Awaiting review counts each latest submission awaiting feedback, excluding open revision requests and excused members.':
     '统计以已发布的名单为准。已提交包含迟交。待批改按每人的最新提交计算，不含仍在重交期间的成员和免交成员。',
+  'Select a recipient to review their work.':
+    '请从名单选择一位成员，查看其提交与反馈。',
   'Recipient roster': '作业名单',
   'Search recipients': '搜索名单',
   'All recipients': '所有指定成员',

@@ -1,5 +1,8 @@
+import { useTheme } from '../../theme/provider';
 import { useLanguage } from '../../locales/provider';
-import { useState, useRef } from 'react';
+import { createContext, useContext, useEffect, useState, useRef } from 'react';
+import { ConfirmDialog } from '../../components/confirm-dialog';
+import { useFormExit } from '../form-exit';
 import { View, ScrollView, useWindowDimensions } from 'react-native';
 import { uuid } from 'expo';
 import {
@@ -27,6 +30,11 @@ import { PolicyEditor } from './policies';
 import { useSession } from '../session';
 import { GradingLibrary } from './operations';
 import { FileList } from './files';
+type ReviewEdit = 'clean' | 'dirty' | 'saving';
+const ReviewNavigation = createContext<{
+  report: (state: ReviewEdit) => void;
+  change: (go: () => void) => void;
+} | null>(null);
 function GradeForm({
   next,
   v,
@@ -47,6 +55,16 @@ function GradeForm({
   const [confirm, setConfirm] = useState<'release' | 'revision' | null>(null);
   const request = useRef('');
   const action = useHomeworkAction();
+  const [saved, setSaved] = useState({ score, feedback });
+  const dirty =
+    score !== saved.score ||
+    feedback !== saved.feedback ||
+    (confirm === 'revision' && (include || !!deadline));
+  const report = useContext(ReviewNavigation)!.report;
+  useEffect(() => {
+    report(action.busy ? 'saving' : dirty ? 'dirty' : 'clean');
+    return () => report('clean');
+  }, [action.busy, dirty, report]);
   const stale = revision !== (v.review?.revision ?? 0);
   const current = data.versions[0]?.id === v.id;
   const review = (mode: 'save' | 'release' | 'revision') =>
@@ -72,6 +90,9 @@ function GradeForm({
         await refresh();
         throw e;
       });
+      setSaved({ score, feedback });
+      setDeadline('');
+      setInclude(false);
       setRevision(newRevision);
       setConfirm(null);
       if (mode === 'release' && next) await next();
@@ -108,6 +129,10 @@ function GradeForm({
           <Button
             title={t('Load saved review')}
             onPress={() => {
+              setSaved({
+                score: v.review?.score?.toString() ?? '',
+                feedback: v.review?.feedback ?? '',
+              });
               setRevision(v.review?.revision ?? 0);
               setScore(v.review?.score?.toString() ?? '');
               setFeedback(v.review?.feedback ?? '');
@@ -308,6 +333,7 @@ function VersionPanel({
   refresh: () => Promise<void>;
 }) {
   const { t } = useLanguage();
+  const navigation = useContext(ReviewNavigation)!;
   const [selection, select] = useState(data.versions[0]!.id);
   const v =
     data.versions.find((item) => item.id === selection) ?? data.versions[0]!;
@@ -316,7 +342,9 @@ function VersionPanel({
       <Choices
         items={data.versions.map((x) => [x.id, t('Version ') + x.version])}
         value={v.id}
-        onChange={select}
+        onChange={(id) => {
+          if (id !== v.id) navigation.change(() => select(id));
+        }}
       />
       <Receipt version={v} />
       <FileList
@@ -361,10 +389,36 @@ export function Grading(props: {
   refresh: () => Promise<void>;
   queue: boolean;
 }) {
-  return props.queue ? (
-    <ReviewQueue id={props.data.assignment.id} />
-  ) : (
-    <RosterGrading {...props} />
+  const { t } = useLanguage();
+  const [edit, report] = useState<ReviewEdit>('clean');
+  const [pending, setPending] = useState<(() => void) | null>(null);
+  const exit = useFormExit(edit === 'dirty');
+  const change = (go: () => void) => {
+    if (edit === 'saving') return;
+    if (edit === 'dirty') setPending(() => go);
+    else go();
+  };
+  return (
+    <ReviewNavigation.Provider value={{ report, change }}>
+      {props.queue ? (
+        <ReviewQueue id={props.data.assignment.id} />
+      ) : (
+        <RosterGrading {...props} />
+      )}
+      {exit.dialog}
+      <ConfirmDialog
+        visible={!!pending}
+        title={t('Discard changes?')}
+        message={t('Your unsaved changes will be lost.')}
+        confirmTitle={t('Discard changes')}
+        cancelTitle={t('Keep editing')}
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          setPending(null);
+          pending?.();
+        }}
+      />
+    </ReviewNavigation.Provider>
   );
 }
 function RosterGrading({
@@ -382,8 +436,12 @@ function RosterGrading({
   const [sort, setSort] = useState('student');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
+  const navigation = useContext(ReviewNavigation)!;
   const [member, setMember] = useState('');
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
+  const { theme } = useTheme();
+  const [workspaceWidth, setWorkspaceWidth] = useState(0);
+  const split = workspaceWidth >= theme.breakpoint.rosterSplit;
   const roster = useHomework('hw_roster', {
     p_id: data.assignment.id,
     p_filter: filter,
@@ -437,13 +495,16 @@ function RosterGrading({
         )}
       </Card>
       <View
+        onLayout={({ nativeEvent }) =>
+          setWorkspaceWidth(nativeEvent.layout.width)
+        }
         style={{
-          flexDirection: width >= 1024 ? 'row' : 'column',
+          flexDirection: split ? 'row' : 'column',
           gap: 16,
           alignItems: 'stretch',
         }}
       >
-        {(width >= 1024 || !member) && (
+        {(split || !member) && (
           <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
             <Card>
               <Heading>{t('Recipient roster')}</Heading>
@@ -521,8 +582,9 @@ function RosterGrading({
                       <NavigationRow
                         key={r.member_id}
                         title={
-                          (r.member_name || 'Member') + ' · ' + r.student_id
+                          (r.member_name || t('Member')) + ' · ' + r.student_id
                         }
+                        selected={r.member_id === member}
                         icon="user"
                         subtitle={[
                           r.submission,
@@ -530,9 +592,16 @@ function RosterGrading({
                           r.grading,
                           r.modification,
                         ]
-                          .filter(Boolean)
+                          .filter(
+                            (label): label is string =>
+                              typeof label === 'string' && !!label,
+                          )
+                          .map(t)
                           .join(' · ')}
-                        onPress={() => setMember(r.member_id)}
+                        onPress={() => {
+                          if (member !== r.member_id)
+                            navigation.change(() => setMember(r.member_id));
+                        }}
                       />
                     ))}
                   </ScrollView>
@@ -546,13 +615,18 @@ function RosterGrading({
             </Card>
           </View>
         )}
+        {split && !member && (
+          <View style={{ flex: 1.4, minWidth: 0 }}>
+            <Notice text={t('Select a recipient to review their work.')} />
+          </View>
+        )}
         {Boolean(member) && (
           <View style={{ flex: 1.4, minWidth: 0, gap: 12 }}>
-            {width < 1024 && (
+            {!split && (
               <Button
                 title={t('Back to roster')}
                 variant="secondary"
-                onPress={() => setMember('')}
+                onPress={() => navigation.change(() => setMember(''))}
               />
             )}
             <MemberWork

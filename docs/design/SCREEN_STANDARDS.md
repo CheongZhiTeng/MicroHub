@@ -37,3 +37,7 @@
 - `app/(tabs)/_layout.tsx` 验收包括移动五项、宽屏互斥、active/selected、会籍恢复与轮换设备保留状态。
 - 全屏统一格子结构为「返回或导航 → 作用范围＋标题与主操作 → 状态或筛选 → 内容 → 低频操作」。[导航](INFORMATION_ARCHITECTURE.md) 决定返回行为。未授权、计划外和迁移等待不额外启用入口。
 - 目标后台子视图和邀请见 [管理规范](screens/ADMINISTRATION.md)。既有业务场景与条件见 [工作](screens/WORK.md)、[签到](screens/ATTENDANCE.md) 和 [社区](screens/COMMUNITY.md)。
+
+## 首批实施 · 2026-11-29
+
+SCR-04 首页的待办排在月历前。SCR-06 的名册依容器宽度在单人和并排视图间切换。SCR-20 的入会审核支持分页。SCR-25 登录后能返回指定后台分区。 [查看验收记录](../implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)
