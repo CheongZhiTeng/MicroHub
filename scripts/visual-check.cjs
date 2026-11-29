@@ -138,6 +138,7 @@ async function main() {
         });
         let role = 'member';
         let approved = false;
+        let largeRoster = null;
         let signups = 0;
         let saves = 0;
         await page.route(
@@ -189,22 +190,33 @@ async function main() {
               body = { status: 'active' };
             else if (url.pathname.endsWith('/club_settings'))
               body = { name: 'Campus Coding Club' };
-            else if (url.pathname.endsWith('/membership_applications'))
-              body = url.searchParams.has('user_id')
-                ? { status: 'approved' }
-                : approved
-                  ? []
-                  : [
-                      {
-                        id: '00000000-0000-4000-8000-000000000002',
-                        created_at: '2026-11-16T00:00:00Z',
-                        profiles: {
-                          display_name: 'Jamie Lee',
-                          student_id: '000002',
-                          class_name: 'S1 Science',
+            else if (url.pathname.endsWith('/membership_applications')) {
+              if (largeRoster && !url.searchParams.has('user_id')) {
+                const offset = Number(url.searchParams.get('offset') ?? 0);
+                const limit = Number(url.searchParams.get('limit'));
+                assert.equal(
+                  limit,
+                  21,
+                  'request at most one page and its lookahead',
+                );
+                body = largeRoster.slice(offset, offset + limit);
+              } else
+                body = url.searchParams.has('user_id')
+                  ? { status: 'approved' }
+                  : approved
+                    ? []
+                    : [
+                        {
+                          id: '00000000-0000-4000-8000-000000000002',
+                          created_at: '2026-11-16T00:00:00Z',
+                          profiles: {
+                            display_name: 'Jamie Lee',
+                            student_id: '000002',
+                            class_name: 'S1 Science',
+                          },
                         },
-                      },
-                    ];
+                      ];
+            }
             await route.fulfill({
               status: 200,
               contentType: 'application/json',
@@ -681,6 +693,46 @@ async function main() {
         await click('Approve membership');
         await page.getByText('All caught up', { exact: true }).waitFor();
         assert(approved);
+        if (size.name === 'desktop' && scheme === 'light') {
+          for (const total of [100, 1000]) {
+            const name = (i) => 'Applicant ' + i + ' of ' + total;
+            largeRoster = Array.from({ length: total }, (_, index) => ({
+              id: 'fixture-' + index,
+              created_at: '2026-11-29T00:00:00Z',
+              profiles: {
+                display_name: name(index + 1),
+                class_name: 'A',
+                student_id: String(index + 1),
+              },
+            }));
+            const started = performance.now();
+            await click('Refresh applications');
+            await page.getByText(name(1), { exact: true }).waitFor();
+            const firstPageMs = Math.round(performance.now() - started);
+            const nextStart = performance.now();
+            await click('Next');
+            await page.getByText(name(40), { exact: true }).waitFor();
+            const nextPageMs = Math.round(performance.now() - nextStart);
+            assert.equal(
+              await page
+                .getByRole('button', {
+                  name: 'Approve membership',
+                  exact: true,
+                })
+                .count(),
+              20,
+            );
+            assert.equal(
+              await page.getByText(name(41), { exact: true }).count(),
+              0,
+            );
+            console.log(
+              `Applications, ${total} fixture records: first page ${firstPageMs} ms, next page ${nextPageMs} ms; 20 rendered.`,
+            );
+            await click('Previous');
+            await page.getByText(name(1), { exact: true }).waitFor();
+          }
+        }
         await context.close();
         console.log(`Checked ${size.name} ${scheme}`);
       }
