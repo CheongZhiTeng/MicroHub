@@ -5,7 +5,7 @@ import { AssignmentList } from '../src/features/homework/list';
 export default function Submissions() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('My submissions')}>
+    <Screen size="data" title={t('My submissions')}>
       <Access member signInParams={{ next: 'submissions' }}>
         {(identity) => (
           <AssignmentList

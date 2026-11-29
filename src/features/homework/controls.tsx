@@ -194,7 +194,9 @@ export function Messages({
   return (
     <>
       {Boolean(action.error) && <Notice error text={action.error} />}
-      {Boolean(action.message) && <Notice text={action.message} />}
+      {Boolean(action.message) && (
+        <Notice tone="success" text={action.message} />
+      )}
     </>
   );
 }

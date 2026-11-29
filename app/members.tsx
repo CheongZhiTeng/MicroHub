@@ -181,7 +181,11 @@ function Directory({
 export default function Members() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Member directory')} subtitle={t('Your club community')}>
+    <Screen
+      size="data"
+      title={t('Member directory')}
+      subtitle={t('Your club community')}
+    >
       <Access member>
         {(identity) => (
           <Directory

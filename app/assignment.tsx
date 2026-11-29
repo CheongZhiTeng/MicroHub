@@ -255,6 +255,7 @@ export default function AssignmentRoute() {
   const { id, mode } = useLocalSearchParams<{ id?: string; mode?: string }>();
   return (
     <Screen
+      size="workspace"
       title={
         mode === 'manage' ? t('Assignment workspace') : t('Assignment details')
       }

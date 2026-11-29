@@ -1,3 +1,4 @@
+import { useTheme } from '../theme/provider';
 import { useLanguage } from '../locales/provider';
 import { useEffect, useRef } from 'react';
 import {
@@ -35,6 +36,7 @@ export function ConfirmDialog({
   busy?: boolean;
 }) {
   const { t } = useLanguage();
+  const { theme } = useTheme();
   const root = useRef<React.ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
@@ -84,7 +86,7 @@ export function ConfirmDialog({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{
           flex: 1,
-          backgroundColor: '#00000088',
+          backgroundColor: theme.color.overlay,
           justifyContent: 'center',
           alignItems: 'center',
           padding: 24,

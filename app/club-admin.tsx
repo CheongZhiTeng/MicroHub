@@ -7,7 +7,7 @@ import { useLanguage } from '../src/locales/provider';
 export default function AdminPage() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Club administration')}>
+    <Screen size="data" title={t('Club administration')}>
       <View style={{ alignSelf: 'flex-start' }}>
         <Button
           title={t('Back to home')}

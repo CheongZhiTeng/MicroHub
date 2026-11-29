@@ -1,3 +1,4 @@
+import { theme, darkTheme } from '../src/theme/tokens';
 import {
   fireEvent,
   render,
@@ -71,3 +72,36 @@ test('storage failure does not prevent a usable in-session appearance change', a
   );
   await waitFor(() => expect(SecureStore.setItemAsync).toHaveBeenCalled());
 });
+
+function luminance(hex: string) {
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722;
+}
+
+test.each([theme, darkTheme])(
+  'control boundaries and status text meet contrast thresholds',
+  ({ color }) => {
+    const pairs: [string, string, number][] = [
+      [color.borderControl, color.surface, 3],
+      [color.onPrimary, color.primary, 4.5],
+      [color.onPrimary, color.primaryPressed, 4.5],
+      [color.disabledText, color.disabledSurface, 4.5],
+      [color.infoText, color.infoSurface, 4.5],
+      [color.warningText, color.warningSurface, 4.5],
+      [color.successText, color.successSurface, 4.5],
+      [color.error, color.errorSurface, 4.5],
+    ];
+    for (const [ink, paper, minimum] of pairs) {
+      const a = luminance(ink),
+        b = luminance(paper);
+      expect(
+        (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+      ).toBeGreaterThanOrEqual(minimum);
+    }
+  },
+);

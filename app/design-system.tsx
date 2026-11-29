@@ -40,7 +40,8 @@ export default function DesignSystem() {
         <Button title={t('Unavailable')} disabled onPress={() => {}} />
         <Button title={t('Saving')} busy onPress={() => {}} />
         <Badge label={t('In review')} />
-        <Notice text={t('Changes saved')} />
+        <Notice tone="success" text={t('Changes saved')} />
+        <Notice tone="warning" text={t('Unsaved changes')} />
         <Notice text={t('Please check your input')} error />
         <Loading />
       </Card>

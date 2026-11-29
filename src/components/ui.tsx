@@ -58,18 +58,20 @@ export function Screen({
   auth = false,
   header,
   dashboard = false,
+  size = 'reading',
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
   auth?: boolean;
   header?: React.ReactNode;
   dashboard?: boolean;
+  size?: 'reading' | 'workspace' | 'data';
 }>) {
   const { t } = useLanguage();
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   const { width } = useWindowDimensions();
-  const desktop = width >= 1024;
+  const desktop = width >= theme.breakpoint.expanded;
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView
@@ -80,14 +82,20 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.scroll,
-            { paddingHorizontal: width < 640 ? 20 : 32 },
+            {
+              paddingHorizontal: desktop
+                ? theme.space.xl
+                : width >= theme.breakpoint.medium
+                  ? theme.space.lg
+                  : theme.space.md,
+            },
           ]}
         >
           <Reveal
             testID="screen-content"
             style={{
               width: '100%',
-              maxWidth: 1440,
+              maxWidth: auth ? theme.measure.workspace : theme.measure[size],
               alignSelf: 'center',
               gap: 28,
             }}
@@ -337,7 +345,9 @@ export function IconButton({
 export function Notice({
   text,
   error = false,
+  tone = 'info',
 }: {
+  tone?: 'info' | 'success' | 'warning';
   text: string;
   error?: boolean;
 }) {
@@ -348,7 +358,14 @@ export function Notice({
     <Text
       accessibilityRole={error ? 'alert' : 'text'}
       accessibilityLiveRegion="polite"
-      style={[styles.notice, error && styles.error]}
+      style={[
+        styles.notice,
+        {
+          color: theme.color[`${tone}Text`],
+          backgroundColor: theme.color[`${tone}Surface`],
+        },
+        error && styles.error,
+      ]}
     >
       {t(text)}
     </Text>
@@ -415,35 +432,31 @@ export function Button({
         styles.button,
         { alignSelf: fullWidth && !quiet ? 'stretch' : 'flex-start' },
         variant === 'danger' && { backgroundColor: theme.color.errorSurface },
-        hovered &&
+        (hovered || pressed) &&
+          !disabled &&
           !busy &&
-          variant === 'primary' && { backgroundColor: theme.color.primaryDark },
+          variant === 'primary' && {
+            backgroundColor: theme.color.primaryPressed,
+          },
         secondary && styles.secondary,
         quiet && styles.quiet,
-        (pressed || busy || disabled) && styles.pressed,
+        (busy || disabled) && { backgroundColor: theme.color.disabledSurface },
       ]}
     >
       {busy ? (
-        <ActivityIndicator
-          color={
-            variant === 'danger'
-              ? theme.color.error
-              : secondary || quiet
-                ? theme.color.primary
-                : theme.color.onPrimary
-          }
-          size="small"
-        />
+        <ActivityIndicator color={theme.color.disabledText} size="small" />
       ) : icon ? (
         <Icon
           name={icon}
           size={20}
           color={
-            variant === 'danger'
-              ? theme.color.error
-              : secondary || quiet
-                ? theme.color.primary
-                : theme.color.onPrimary
+            disabled
+              ? theme.color.disabledText
+              : variant === 'danger'
+                ? theme.color.error
+                : secondary || quiet
+                  ? theme.color.primary
+                  : theme.color.onPrimary
           }
         />
       ) : null}
@@ -453,6 +466,7 @@ export function Button({
           variant === 'danger' && { color: theme.color.error },
           secondary && { color: theme.color.text },
           quiet && { color: theme.color.primaryDark },
+          (disabled || busy) && { color: theme.color.disabledText },
         ]}
       >
         {busy ? t('Please wait…') : title}
@@ -741,7 +755,7 @@ const makeStyles = (theme: Theme) =>
     title: {
       fontFamily: theme.font,
       fontSize: theme.type.title,
-      lineHeight: 33,
+      lineHeight: 36,
       fontWeight: '800',
       letterSpacing: -0.7,
       color: theme.color.text,
@@ -757,7 +771,7 @@ const makeStyles = (theme: Theme) =>
     body: {
       fontFamily: theme.font,
       fontSize: theme.type.body,
-      lineHeight: 23,
+      lineHeight: 24,
       color: theme.color.muted,
     },
     caption: {
@@ -802,7 +816,7 @@ const makeStyles = (theme: Theme) =>
     },
     iconButton: {
       minWidth: 44,
-      minHeight: 44,
+      minHeight: theme.target.minimum,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: theme.radii.pill,
@@ -822,7 +836,7 @@ const makeStyles = (theme: Theme) =>
     },
     loading: { padding: 24 },
     button: {
-      minHeight: 44,
+      minHeight: theme.target.minimum,
       flexDirection: 'row',
       gap: 8,
       borderRadius: theme.radii.control,
@@ -835,11 +849,11 @@ const makeStyles = (theme: Theme) =>
     secondary: {
       backgroundColor: theme.color.surface,
       borderWidth: 1,
-      borderColor: theme.color.border,
+      borderColor: theme.color.borderControl,
     },
     quiet: {
       backgroundColor: 'transparent',
-      minHeight: 44,
+      minHeight: theme.target.minimum,
       paddingVertical: 8,
     },
     pressed: { opacity: 0.65 },
@@ -862,11 +876,11 @@ const makeStyles = (theme: Theme) =>
     input: {
       fontFamily: theme.font,
       borderWidth: 1,
-      borderColor: theme.color.border,
+      borderColor: theme.color.borderControl,
       borderRadius: theme.radii.control,
       paddingHorizontal: 14,
       paddingVertical: 12,
-      minHeight: 50,
+      minHeight: theme.target.control,
       color: theme.color.text,
       fontSize: 16,
       backgroundColor: theme.color.surface,
@@ -885,7 +899,7 @@ const makeStyles = (theme: Theme) =>
       bottom: 3,
       borderRadius: 9,
       width: 44,
-      minHeight: 44,
+      minHeight: theme.target.minimum,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -956,7 +970,7 @@ const makeStyles = (theme: Theme) =>
     navTitle: {
       fontFamily: theme.font,
       fontSize: 15,
-      lineHeight: 23,
+      lineHeight: 24,
       fontWeight: '600',
       color: theme.color.text,
     },

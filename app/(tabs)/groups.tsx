@@ -589,7 +589,7 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
 export default function Groups() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('My group')}>
+    <Screen size="workspace" title={t('My group')}>
       <Access member signInParams={{ next: 'groups' }}>
         {(identity) => (
           <GroupWorkspace
