@@ -670,8 +670,105 @@ function ClubForm({
     </>
   );
 }
+const auditActions: Record<string, string> = {
+  'member.identity': 'Member identity changed',
+  'member.suspend': 'Account suspended',
+  'member.resume': 'Account reactivated',
+  'member.remove': 'Membership removed',
+  'member.restore': 'Membership restored',
+  'member.position': 'Committee position assigned',
+  'invite.create': 'Invitation created',
+  'invite.redeem': 'Invitation redeemed',
+  'invite.revoke': 'Invitation revoked',
+  'club.logo': 'Club logo changed',
+  'club.update': 'Club settings changed',
+  'position.save': 'Committee position updated',
+  'membership.review': 'Application reviewed',
+  'account.update': 'Account updated',
+};
+function AuditItem({ event }: { event: Audit }) {
+  const { t, dueLabel } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const title = t(auditActions[event.action] ?? event.action);
+  return (
+    <Card>
+      <Heading>{title}</Heading>
+      <Body>
+        {[event.actor, dueLabel(event.created_at)].filter(Boolean).join(' · ')}
+      </Body>
+      {typeof event.details.reason === 'string' && !!event.details.reason && (
+        <Body>
+          {t('Reason for change')} · {event.details.reason}
+        </Body>
+      )}
+      <Button
+        variant="ghost"
+        title={t(open ? 'Hide change details' : 'View change details')}
+        onPress={() => setOpen(!open)}
+      />
+      {open && (
+        <>
+          <Body>
+            {t('Action type')} · {event.action}
+          </Body>
+          {event.target_id && (
+            <Body>
+              {t('Target ID')} · {event.target_id}
+            </Body>
+          )}
+          {Object.entries(event.details)
+            .filter(([key]) => key !== 'reason')
+            .map(([key, value]) => (
+              <AuditValue key={key} label={key} value={value} />
+            ))}
+        </>
+      )}
+    </Card>
+  );
+}
+const auditFields: Record<string, string> = {
+  identity: 'Identity',
+  account: 'Account status',
+  membership: 'Membership',
+  position: 'Committee position',
+  name: 'Club name',
+  description: 'Description',
+  role: 'Role',
+  status: 'Status',
+  group: 'Group',
+  approved: 'Approved',
+  application_id: 'Application ID',
+};
+function AuditValue({ label, value }: { label: string; value: unknown }) {
+  const { t } = useLanguage();
+  const name = t(auditFields[label] ?? label);
+  if (value !== null && typeof value === 'object')
+    return (
+      <>
+        <Heading>{name}</Heading>
+        {Object.entries(value).map(([key, item]) => (
+          <AuditValue key={key} label={key} value={item} />
+        ))}
+      </>
+    );
+  const text =
+    value == null
+      ? '—'
+      : typeof value === 'boolean'
+        ? t(value ? 'Yes' : 'No')
+        : ['identity', 'account', 'membership', 'role', 'status'].includes(
+              label,
+            )
+          ? t(clubLabel(String(value)))
+          : String(value);
+  return (
+    <Body>
+      {name} · {text}
+    </Body>
+  );
+}
 function History() {
-  const { t, dueLabel } = useLanguage(),
+  const { t } = useLanguage(),
     [search, setSearch] = useState(''),
     [filter, setFilter] = useState(''),
     [day, setText] = useState(''),
@@ -709,20 +806,8 @@ function History() {
       ) : (
         <>
           {q.data.length === 0 && <Body>{t('No matching actions.')}</Body>}
-          {q.data.slice(0, 20).map((x) => (
-            <Card key={x.id}>
-              <Heading>{x.action}</Heading>
-              <Body>
-                {x.actor} · {dueLabel(x.created_at)}
-              </Body>
-              {x.target_id && <Body>{x.target_id}</Body>}
-              {Object.entries(x.details).map(([k, v]) => (
-                <Body key={k}>
-                  {t(k)} ·{' '}
-                  {typeof v === 'object' ? JSON.stringify(v) : String(v)}
-                </Body>
-              ))}
-            </Card>
+          {q.data.slice(0, 20).map((event) => (
+            <AuditItem key={event.id} event={event} />
           ))}
           <Paging page={page} count={q.data.length} onChange={setPage} />
         </>

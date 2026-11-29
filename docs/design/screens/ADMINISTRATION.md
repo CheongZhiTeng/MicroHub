@@ -49,3 +49,5 @@ flowchart TD
 - 复用 `club_admin_panel`、`club_member_change`、`club_invite_issue/revoke/redeem`、`club_position_save`、`update_club`、`group_change` 及 profile-avatar 的 Logo 授权。用实际响应给成功结果，PGRST202 有迁移待核状态；身份、组、任免预览和服务端版本要一致。后台目前的风险见 UX-017…020。
 - 手机上一次只聚焦一组工作，让手机键盘和对话框有安全区。平板可保留筛选与当前列表，桌面列表旁并排对象或日志详情。Light/Dark 都使用相同语义的表面和文字；复制码不依赖低对比文字提示，正文可读屏。
 - 验收包含用正常 Admin 访问审核、拒绝全权后台；两个独立管理会话的冲突恢复、岗位关联、Logo 私有权限和口令状态；保留合格的关联小组，以及切换面板、通过概览深链、返回到已核验筛选位置。Classroom 参考 GC-43 的人员结构与 GC-59 的权限范围。
+
+2026-11-29，ADM-B09 已按事件展示双语摘要与可展开详情，保留原始操作代码用于筛选，见[专项进度](../../implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)。

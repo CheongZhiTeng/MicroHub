@@ -143,7 +143,16 @@ module.exports = async function clubAdminBrowser({
   await see(phone, title);
   await click(desk, 'Action history');
   await desk.getByLabel('Operator name or student ID').fill(chief.studentId);
-  await see(desk, 'member.identity');
+  await see(desk, 'Member identity changed');
+
+  const audit = desk
+    .getByText('Member identity changed', { exact: true })
+    .first()
+    .locator('..');
+  await audit
+    .getByRole('button', { name: 'View change details', exact: true })
+    .click();
+  await audit.getByText(/Action type · member\.identity/).waitFor();
   await click(desk, 'Club settings');
   if (process.env.PROFILE_AVATAR_URL) {
     const change = desk.getByRole('button', { name: 'Change club logo' });
