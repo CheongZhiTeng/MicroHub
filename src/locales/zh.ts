@@ -822,6 +822,10 @@ export const zh: Readonly<Record<string, string>> = {
   Recipients: '发布对象',
   'All active members': '所有有效成员',
   'Select members': '选择成员',
+  'Retry saving draft': '重试保存草稿',
+  'Retry save and preview': '重试保存并预览',
+  'Earlier edits saved. Save your latest changes to preview.':
+    '先前的修改已保存。请保存最新修改后预览。',
   'Save draft and preview': '保存草稿并预览',
   'Check saved assignment': '查看已保存的作业',
   'Could not save your draft.': '保存草稿失败。',

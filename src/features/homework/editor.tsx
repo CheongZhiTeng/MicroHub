@@ -2,7 +2,7 @@ import { useFormExit } from '../form-exit';
 import { useLanguage } from '../../locales/provider';
 import { uuid } from 'expo';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { FileList, FileRuleFields, UploadButton } from './files';
 import { Reveal } from '../../components/motion';
@@ -25,6 +25,7 @@ import {
   pageSize,
   type Detail,
 } from './api';
+import { DraftWrite } from './draft-write';
 import { Choices, FetchState, Messages, Paging } from './controls';
 
 export function Audience({
@@ -110,6 +111,14 @@ export function AssignmentEditor({
   );
   const [id] = useState(() => (!copy && a?.id) || uuid.v4());
   const [revision, setRevision] = useState(copy ? 0 : (a?.revision ?? 0));
+  const revisionRef = useRef(revision);
+  const [writes] = useState(() => new DraftWrite());
+  const savedCore = useRef('');
+  const mediaPending = useRef(false);
+  function recordRevision(value: number) {
+    revisionRef.current = value;
+    setRevision(value);
+  }
   const [title, setTitle] = useState(
     copy && a ? (t('Copy of ') + a.title).slice(0, 160) : (a?.title ?? ''),
   );
@@ -156,6 +165,10 @@ export function AssignmentEditor({
     mb,
     mode,
   ]);
+  const latestForm = useRef(fingerprint);
+  useLayoutEffect(() => {
+    latestForm.current = fingerprint;
+  }, [fingerprint]);
   const [savedForm, setSavedForm] = useState(fingerprint);
   const exit = useFormExit(fingerprint !== savedForm);
   const savedRules = useRef({
@@ -183,60 +196,130 @@ export function AssignmentEditor({
       throw Error('Enter a maximum above zero and at most 100,000.');
     if (audience === 'selected' && !targets.length)
       throw Error('Select at least one recipient.');
-    const copying = copy && revision === 0 && a?.joint !== undefined;
-    const enableFilesFirst = type === 'files' && savedRules.current.limit === 0;
-    let nextRevision = await homework(
-      copying
-        ? 'hw_copy_assignment'
-        : groupId
-          ? 'hw_save_scoped'
-          : 'hw_save_assignment',
-      {
-        ...(groupId ? { p_group: groupId } : {}),
-        p_id: id,
-        ...(copying
-          ? { p_source: a.id, p_group: groupId || null }
-          : { p_revision: revision }),
-        p_title: title.trim(),
-        p_instructions: instructions,
-        p_due: deadline,
-        p_points: maxPoints,
-        p_text: enableFilesFirst || type === 'text' || type === 'both',
-        p_link: type === 'link' || type === 'both',
-        p_late: late,
-        p_audience: audience,
-        p_targets: audience === 'selected' ? targets : [],
-      },
-    );
-    setRevision(nextRevision);
+    await writes.reconcile(id);
+    const copying = copy && revisionRef.current === 0 && a?.joint !== undefined;
+    const text = type === 'text' || type === 'both';
+    const link = type === 'link' || type === 'both';
+    const recipients = audience === 'selected' ? [...targets].sort() : [];
+    const signature = JSON.stringify([
+      groupId,
+      title.trim(),
+      instructions,
+      deadline,
+      maxPoints,
+      text,
+      link,
+      late,
+      audience,
+      recipients,
+    ]);
+    if (savedCore.current !== signature) {
+      const stageFiles = type === 'files' && savedRules.current.limit === 0;
+      const expected = revisionRef.current;
+      await writes.write(
+        {
+          revision: expected,
+          matches: ({ assignment: saved, targets: assigned }) =>
+            (saved.group_id ?? '') === groupId &&
+            saved.title === title.trim() &&
+            saved.instructions === instructions &&
+            Date.parse(saved.due_at) === Date.parse(deadline) &&
+            saved.max_points === maxPoints &&
+            saved.allow_text === (text || stageFiles) &&
+            saved.allow_link === link &&
+            saved.allow_late === late &&
+            saved.audience === audience &&
+            JSON.stringify([...(assigned ?? [])].sort()) ===
+              JSON.stringify(recipients),
+          commit: (value) => {
+            recordRevision(value);
+            savedCore.current = signature;
+            mediaPending.current = stageFiles;
+          },
+        },
+        () =>
+          homework(
+            copying
+              ? 'hw_copy_assignment'
+              : groupId
+                ? 'hw_save_scoped'
+                : 'hw_save_assignment',
+            {
+              ...(groupId ? { p_group: groupId } : {}),
+              p_id: id,
+              ...(copying
+                ? { p_source: a.id, p_group: groupId || null }
+                : { p_revision: expected }),
+              p_title: title.trim(),
+              p_instructions: instructions,
+              p_due: deadline,
+              p_points: maxPoints,
+              p_text: text || stageFiles,
+              p_link: link,
+              p_late: late,
+              p_audience: audience,
+              p_targets: recipients,
+            },
+          ),
+      );
+    }
+    const fileLimit = Number(limit);
     if (
-      Number(limit) !== savedRules.current.limit ||
+      fileLimit !== savedRules.current.limit ||
       bytes !== savedRules.current.bytes ||
       mode !== savedRules.current.mode
     ) {
-      await homework('hw_file_settings', {
-        p_id: id,
-        p_revision: nextRevision,
-        p_limit: Number(limit),
-        p_bytes: bytes,
-        p_mode: mode,
-      });
-      savedRules.current = { limit: Number(limit), bytes, mode };
-      setRevision(++nextRevision);
+      const expected = revisionRef.current;
+      await writes.write(
+        {
+          revision: expected,
+          matches: ({ assignment: saved }) =>
+            saved.file_limit === fileLimit &&
+            saved.file_bytes === bytes &&
+            saved.file_mode === mode,
+          commit: (value) => {
+            recordRevision(value);
+            savedRules.current = { limit: fileLimit, bytes, mode };
+          },
+        },
+        () =>
+          homework('hw_file_settings', {
+            p_id: id,
+            p_revision: expected,
+            p_limit: fileLimit,
+            p_bytes: bytes,
+            p_mode: mode,
+          }),
+      );
     }
-    if (enableFilesFirst) {
-      await homework('hw_media_only', {
-        p_id: id,
-        p_revision: nextRevision,
-        p_only: true,
-      });
-      setRevision(nextRevision + 1);
+    if (mediaPending.current) {
+      const expected = revisionRef.current;
+      await writes.write(
+        {
+          revision: expected,
+          matches: ({ assignment: saved }) =>
+            !saved.allow_link && !saved.allow_text,
+          commit: (value) => {
+            recordRevision(value);
+            mediaPending.current = false;
+          },
+        },
+        () =>
+          homework('hw_media_only', {
+            p_id: id,
+            p_revision: expected,
+            p_only: true,
+          }),
+      );
     }
+    savedCore.current = '';
     setSavedForm(fingerprint);
   }
   const save = () =>
     action.run(async () => {
       await persist();
+      if (latestForm.current !== fingerprint)
+        return t('Earlier edits saved. Save your latest changes to preview.');
       exit.finish();
       router.replace({
         pathname: '/assignment',
@@ -325,7 +408,7 @@ export function AssignmentEditor({
                 !accountedFiles.current.has(fileId)
               ) {
                 accountedFiles.current.add(fileId);
-                setRevision((current) => current + 1);
+                recordRevision(revisionRef.current + 1);
               }
             }}
           />
@@ -409,7 +492,11 @@ export function AssignmentEditor({
           </Body>
           <Messages action={action} />
           <Button
-            title={t('Save draft and preview')}
+            title={t(
+              action.error
+                ? 'Retry save and preview'
+                : 'Save draft and preview',
+            )}
             busy={action.busy}
             disabled={uploading || groupId === 'unselected'}
             onPress={save}

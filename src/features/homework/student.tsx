@@ -70,13 +70,29 @@ export function StudentWork({
     setSaving(true);
     setSaveError('');
     try {
-      const revision = await homework('hw_save_draft', {
-        p_id: id,
-        p_revision: snapshot.revision,
-        p_base: snapshot.base,
-        p_body: snapshot.body,
-        p_link: snapshot.link,
-      });
+      let revision: number;
+      try {
+        revision = await homework('hw_save_draft', {
+          p_id: id,
+          p_revision: snapshot.revision,
+          p_base: snapshot.base,
+          p_body: snapshot.body,
+          p_link: snapshot.link,
+        });
+      } catch (writeError) {
+        // The write may have committed before its response was lost.
+        const remote = await homework('hw_detail', { p_id: id });
+        if (
+          remote?.status?.latest !== snapshot.base ||
+          remote.draft?.revision !== snapshot.revision + 1 ||
+          remote.draft.body !== snapshot.body ||
+          remote.draft.link !== snapshot.link
+        ) {
+          await refresh();
+          throw writeError;
+        }
+        revision = remote.draft.revision;
+      }
       await refresh();
       setLocal((current) => {
         if (
@@ -95,7 +111,6 @@ export function StudentWork({
           ? String(e.message)
           : t('Could not save your draft.'),
       );
-      await refresh();
     } finally {
       saveLock.current = false;
       setSaving(false);
@@ -283,9 +298,11 @@ export function StudentWork({
                   <>
                     <Button
                       title={t(
-                        data.joint_open
-                          ? 'Save group draft'
-                          : 'Save private draft',
+                        saveError
+                          ? 'Retry saving draft'
+                          : data.joint_open
+                            ? 'Save group draft'
+                            : 'Save private draft',
                       )}
                       variant="secondary"
                       busy={saving}

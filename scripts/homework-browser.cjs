@@ -229,13 +229,52 @@ async function run() {
         .getByLabel('Instructions', { exact: true })
         .fill('Explain how a loop terminates. Include an example.');
     }
+    let savedDraft;
+    const saveEndpoint = '**/rest/v1/rpc/hw_save_assignment';
+    await staff.route(saveEndpoint, (route) => route.abort('failed'), {
+      times: 1,
+    });
     await click(staff, 'Save draft and preview');
+    await staff
+      .getByRole('button', { name: 'Retry save and preview' })
+      .waitFor();
+    assert.equal(
+      await staff.getByLabel('Title', { exact: true }).inputValue(),
+      title,
+    );
+    await staff.route(
+      saveEndpoint,
+      async (route) => {
+        const response = await route.fetch({
+          url: api + '/rest/v1/rpc/hw_save_assignment',
+        });
+        assert(response.ok());
+        savedDraft = {
+          id: route.request().postDataJSON().p_id,
+          revision: await response.json(),
+        };
+        await route.abort('failed');
+      },
+      { times: 1 },
+    );
+    await click(staff, 'Retry save and preview');
+    await staff.getByRole('alert').waitFor();
+    await click(staff, 'Retry save and preview');
     await see(staff, 'Student preview');
     await staff.getByText(/1 student · Individual submissions/).waitFor();
     if (process.env.HOMEWORK_FILES_URL)
       await see(staff, 'worksheet.pdf · 1 KB');
     const id = new URL(staff.url()).searchParams.get('id');
-    assert(id);
+    assert.equal(id, savedDraft.id);
+    assert.equal(
+      (
+        await checked(
+          service.from('assignments').select('revision').eq('id', id).single(),
+        )
+      ).revision,
+      savedDraft.revision,
+    );
+
     const link = origin + '/assignment/?id=' + id + '&mode=mine';
     await login(phone, alice, link);
     await see(phone, 'This assignment is unavailable to your account.');
@@ -247,6 +286,17 @@ async function run() {
     await publish.press('Enter');
     await see(staff, 'Published to 1 members.');
     await click(phone, 'Refresh assignment');
+    await phone.route(
+      '**/rest/v1/rpc/hw_save_draft',
+      async (route) => {
+        const stored = await route.fetch({
+          url: api + '/rest/v1/rpc/hw_save_draft',
+        });
+        assert(stored.ok());
+        await route.abort('failed');
+      },
+      { times: 1 },
+    );
     await phone.getByLabel('Your response').fill('First device draft');
     await capture(phone, 'student-dark');
     await phone.getByText(/Private draft saved ·/).waitFor();
