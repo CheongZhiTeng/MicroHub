@@ -11,6 +11,7 @@ import {
   Heading,
   Loading,
   Notice,
+  SectionTitle,
 } from '../../components/ui';
 import { pageSize, type Assignment, type Recipient, type Version } from './api';
 export function Choices({
@@ -277,10 +278,22 @@ function SubmissionLink({ url }: { url: string }) {
     </View>
   );
 }
-export function Receipt({ version: v }: { version: Version }) {
+export function Receipt({
+  version: v,
+  assignmentTitle,
+}: {
+  version: Version;
+  assignmentTitle?: string;
+}) {
   const { t, dueLabel } = useLanguage();
   return (
     <Card>
+      {assignmentTitle && (
+        <>
+          <SectionTitle icon="check">{t('Submission receipt')}</SectionTitle>
+          <Body>{assignmentTitle}</Body>
+        </>
+      )}
       <Heading>
         {t('Version ')}
         {v.version} · {v.late ? t('Late') : t('On time')}

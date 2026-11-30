@@ -1,7 +1,7 @@
 import { useLanguage } from '../../locales/provider';
 import { useEffect, useRef, useState } from 'react';
 import { uuid } from 'expo';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import {
   Body,
   Button,
@@ -16,11 +16,13 @@ import { Messages, Receipt } from './controls';
 import { useUnsavedEdit, type Edit } from './unsaved';
 import { FilePanel, FileList } from './files';
 export function StudentWork({
-  receiptFirst = false,
+  latestShown,
+  onSubmitted,
   data,
   refresh,
 }: {
-  receiptFirst?: boolean;
+  latestShown: boolean;
+  onSubmitted: () => void;
   data: Detail;
   refresh: () => Promise<void>;
 }) {
@@ -131,6 +133,7 @@ export function StudentWork({
       setPreview(null);
       setLocal(null);
       await refresh();
+      onSubmitted();
       return t('Submission received.');
     });
   if (!status) return <Notice text={t('You were not assigned this work.')} />;
@@ -140,7 +143,7 @@ export function StudentWork({
       : undefined;
   const receipts = (
     <>
-      {latest && (
+      {latest && !latestShown && (
         <Heading>
           {t(
             latest.events.length
@@ -158,7 +161,7 @@ export function StudentWork({
           onPress={() => setHistory(!history)}
         />
       )}
-      {(history ? versions : versions.slice(0, 1)).map((v) => (
+      {versions.slice(latestShown ? 1 : 0, history ? undefined : 1).map((v) => (
         <View key={v.id}>
           <Receipt version={v} />
           <FileList
@@ -170,7 +173,6 @@ export function StudentWork({
   );
   return (
     <>
-      {receiptFirst && receipts}
       <Card>
         <SectionTitle icon="homework">{t('Your work')}</SectionTitle>
         {data.joint_open && (
@@ -200,7 +202,7 @@ export function StudentWork({
           </>
         )}
         {blocked && <Notice text={t(blocked)} />}
-        {(!blocked || local) && (
+        {!preview && (!blocked || local) && (
           <>
             {a.allow_text && (
               <Field
@@ -294,7 +296,10 @@ export function StudentWork({
                                 : 'Your draft is private and syncs after you stop typing.',
                             )}
                 </Body>
-                {!blocked && !preview && (
+                {draft && !local && !saving && !blocked && (
+                  <Body>{t('Review and confirm to submit this draft.')}</Body>
+                )}
+                {!blocked && (
                   <>
                     <Button
                       title={t(
@@ -321,9 +326,10 @@ export function StudentWork({
                           !edit.link.trim() &&
                           !files.length)
                       }
-                      onPress={() =>
-                        setPreview({ ...edit, request: uuid.v4() })
-                      }
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        setPreview({ ...edit, request: uuid.v4() });
+                      }}
                     />
                   </>
                 )}
@@ -363,7 +369,7 @@ export function StudentWork({
         )}
         <Messages action={action} />
       </Card>
-      {!receiptFirst && receipts}
+      {receipts}
     </>
   );
 }

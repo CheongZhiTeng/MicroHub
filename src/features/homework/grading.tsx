@@ -103,6 +103,9 @@ function GradeForm({
           ? t('Feedback returned to the member.')
           : t('Revision requested.');
     });
+  const recipient = [data.status?.member_name, data.status?.student_id]
+    .filter(Boolean)
+    .join(' · ');
   const ask = (mode: 'release' | 'revision') => {
     request.current = uuid.v4();
     setConfirm(mode);
@@ -113,6 +116,7 @@ function GradeForm({
         {t('Grade version ')}
         {v.version}
       </Heading>
+      <Body>{recipient}</Body>
       {!current && (
         <Notice
           text={t(
@@ -169,6 +173,7 @@ function GradeForm({
       />
       {!confirm ? (
         <>
+          <Body>{t('Only graders can see a saved grading draft.')}</Body>
           <Button
             title={t('Save grading draft')}
             variant="secondary"
@@ -231,6 +236,13 @@ function GradeForm({
               />
             </>
           )}
+          <Heading>
+            {t('Returning to')} · {recipient}
+          </Heading>
+          <Body>
+            {data.assignment.title} · {t('Version ')}
+            {v.version}
+          </Body>
           <Body>
             {confirm === 'release'
               ? t('The member will see this feedback and any score.')
@@ -254,7 +266,12 @@ function GradeForm({
           />
         </>
       )}
-      <Messages action={action} />
+      <Messages
+        action={{
+          error: action.error,
+          message: dirty || confirm ? '' : action.message,
+        }}
+      />
     </Card>
   );
 }

@@ -361,7 +361,25 @@ async function run() {
     );
     await staff.getByLabel('Private feedback').fill('Clear explanation.');
     await click(staff, 'Return grade and feedback');
+    await staff.setViewportSize({ width: 390, height: 844 });
+    const recipient = 'Homework Alice · ' + alice.studentId;
+    await see(staff, 'Returning to · ' + recipient);
+    assert.equal(
+      await staff
+        .getByText('Grading draft saved privately.', { exact: true })
+        .count(),
+      0,
+    );
+    await see(staff, title + ' · Version 1');
+    await click(staff, '切换至简体中文');
+    const confirming = staff.getByText('发还给 · ' + recipient, {
+      exact: true,
+    });
+    await confirming.scrollIntoViewIfNeeded();
+    await capture(staff, 'phone-grade-confirm-zh');
+    await click(staff, 'Switch to English');
     await click(staff, 'Confirm return');
+    await staff.setViewportSize({ width: 1280, height: 850 });
     await see(staff, 'Feedback returned to the member.');
     await click(phone, 'Refresh assignment');
     await see(phone, 'Score · 8');
@@ -374,8 +392,54 @@ async function run() {
     await see(phone, 'Add a second example.');
     await phone.getByLabel('Your response').fill('Revised with two examples');
     await phone.getByText(/Private draft saved ·/).waitFor();
+    await see(phone, 'Review and confirm to submit this draft.');
+    await click(phone, 'Review submission');
+    assert.equal(await phone.getByLabel('Your response').count(), 0);
+    await click(phone, 'Continue editing');
+    assert.equal(
+      await phone.getByLabel('Your response').inputValue(),
+      'Revised with two examples',
+    );
     await click(phone, 'Review submission');
     await click(phone, 'Confirm submission');
+    await phone.waitForURL((url) => url.searchParams.get('mode') === 'receipt');
+    const receipt = phone.getByRole('heading', {
+      name: 'Submission receipt',
+      exact: true,
+    });
+    await receipt.waitFor();
+    const box = await receipt.boundingBox();
+    assert(
+      box && box.y >= 0 && box.y + box.height < 850,
+      'receipt visible immediately after confirming',
+    );
+    await click(phone, '切换至简体中文');
+    await see(phone, '提交回执');
+    await capture(phone, 'phone-receipt-zh');
+    // Simulate enlarged text in the real receipt without changing the app's stored preferences.
+    const receiptCard = phone
+      .getByTestId('motion-card')
+      .filter({
+        has: phone.getByRole('heading', { name: '提交回执', exact: true }),
+      })
+      .first();
+    await receiptCard.evaluate((card) => {
+      for (const el of card.querySelectorAll('div')) {
+        if (
+          !el.childNodes.length ||
+          !Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE)
+        )
+          continue;
+        el.style.fontSize =
+          parseFloat(getComputedStyle(el).fontSize) * 2 + 'px';
+        el.style.lineHeight = '1.45';
+      }
+    });
+    assert(
+      await receiptCard.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      'receipt fits at doubled text size',
+    );
+    await click(phone, 'Switch to English');
     await phone.getByText(/Last receipt · Version 2/).waitFor();
     await click(phone, 'Show previous submissions');
     await see(phone, 'Score · 8');

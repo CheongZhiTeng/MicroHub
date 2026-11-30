@@ -854,6 +854,10 @@ export const zh: Readonly<Record<string, string>> = {
   'Review submission': '检查提交内容',
   'Confirm version': '确认版本',
   'Effective deadline ·': '本次截止时间 ·',
+  'Review and confirm to submit this draft.':
+    '草稿已保存。请先预览，再确认提交。',
+  'Only graders can see a saved grading draft.': '评分草稿仅批改人员可见。',
+  'Returning to': '发还给',
   'Confirm submission': '确认提交',
   'Continue editing': '继续编辑',
   'Submission history': '提交记录',

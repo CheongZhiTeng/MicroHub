@@ -1,5 +1,6 @@
 import { Discussion } from '../src/features/homework/discussion';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ScrollView } from 'react-native';
 import { useLanguage } from '../src/locales/provider';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -17,12 +18,17 @@ import {
   useHomework,
   useHomeworkAction,
 } from '../src/features/homework/api';
-import { Brief, FetchState, Messages } from '../src/features/homework/controls';
+import {
+  Brief,
+  FetchState,
+  Messages,
+  Receipt,
+} from '../src/features/homework/controls';
 import { StudentWork } from '../src/features/homework/student';
 import { PolicyEditor } from '../src/features/homework/policies';
 import { Grading } from '../src/features/homework/grading';
 import { AssignmentActions } from '../src/features/homework/maintenance';
-import { FilePanel } from '../src/features/homework/files';
+import { FileList, FilePanel } from '../src/features/homework/files';
 import {
   Schedule,
   Reports,
@@ -143,11 +149,13 @@ function Workspace({
   mode,
   requested,
   legacy,
+  showReceipt,
 }: {
   id: string;
   mode?: string;
   requested: boolean;
   legacy: boolean;
+  showReceipt: () => void;
 }) {
   const { t } = useLanguage();
   const action = useHomeworkAction();
@@ -165,6 +173,8 @@ function Workspace({
     );
   const a = data.assignment;
   const manage = requested && (data.can_manage ?? legacy);
+  const receipt =
+    mode === 'receipt' && !manage && data.status ? data.versions[0] : undefined;
   return (
     <>
       {manage && mode === 'queue' && (
@@ -178,6 +188,16 @@ function Workspace({
             })
           }
         />
+      )}
+      {receipt && (
+        <>
+          <Receipt version={receipt} assignmentTitle={a.title} />
+          <FileList
+            files={(data.files ?? []).filter(
+              (f) => f.version_id === receipt.id,
+            )}
+          />
+        </>
       )}
       <Brief
         assignment={a}
@@ -215,7 +235,8 @@ function Workspace({
         />
       ) : (
         <StudentWork
-          receiptFirst={mode === 'receipt'}
+          latestShown={!!receipt}
+          onSubmitted={showReceipt}
           data={data}
           refresh={result.refresh}
         />
@@ -253,11 +274,15 @@ function Workspace({
 export default function AssignmentRoute() {
   const { t } = useLanguage();
   const { id, mode } = useLocalSearchParams<{ id?: string; mode?: string }>();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   return (
     <Screen
+      scrollRef={scroll}
       size="workspace"
       title={
-        mode === 'manage' ? t('Assignment workspace') : t('Assignment details')
+        mode === 'manage' || mode === 'queue'
+          ? t('Assignment workspace')
+          : t('Assignment details')
       }
     >
       <Access member signInParams={{ next: 'assignment', id, mode }}>
@@ -267,6 +292,10 @@ export default function AssignmentRoute() {
               key={identity.profile.id + id}
               id={id}
               mode={mode}
+              showReceipt={() => {
+                router.setParams({ mode: 'receipt' });
+                scroll.current?.scrollTo({ y: 0, animated: false });
+              }}
               requested={mode === 'manage' || mode === 'queue'}
               legacy={identity.role !== 'member'}
             />
