@@ -1,31 +1,108 @@
 import { useCreationScope } from '../daily';
 import { useLanguage } from '../../locales/provider';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Body, Button, Card, Field, NavigationRow } from '../../components/ui';
+import { router, useFocusEffect } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { Access } from '../access';
+import { useListPositions } from './unsaved';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Body,
+  Button,
+  Card,
+  Field,
+  NavigationRow,
+  Screen,
+} from '../../components/ui';
 import { type Identity } from '../identity';
 import { useHomework, pageSize } from './api';
 import { ClassScope } from '../class-scope';
 import { Choices, FetchState, Paging } from './controls';
 
-export function AssignmentList({
+export function AssignmentListScreen({
+  submissions = false,
+}: {
+  submissions?: boolean;
+}) {
+  const { t } = useLanguage();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  return (
+    <Screen
+      title={t(submissions ? 'My submissions' : 'Assignments')}
+      size={submissions ? 'data' : 'reading'}
+      scrollRef={scroll}
+      onScroll={(event) => {
+        offset.current = event.nativeEvent.contentOffset.y;
+      }}
+    >
+      <Access
+        member
+        signInParams={submissions ? { next: 'submissions' } : undefined}
+      >
+        {(identity) => (
+          <AssignmentList
+            key={identity.profile.id + identity.role}
+            identity={identity}
+            submissions={submissions}
+            scroll={scroll}
+            offset={offset}
+          />
+        )}
+      </Access>
+    </Screen>
+  );
+}
+
+function AssignmentList({
   identity,
   submissions = false,
+  scroll,
+  offset,
 }: {
   identity: Identity;
   submissions?: boolean;
+  scroll: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
+  offset: React.RefObject<number>;
 }) {
   const { t, dueLabel } = useLanguage();
   const scopes = useHomework('hw_scopes');
+  const positions = useListPositions();
+  const key = [
+    identity.profile.id,
+    identity.role,
+    submissions ? 'history' : 'assignments',
+  ].join(':');
+  const initial = positions?.get(key);
   const [staff, setStaff] = useState(
-    !submissions && identity.role !== 'member',
+    initial?.staff ?? (!submissions && identity.role !== 'member'),
   );
   const [filter, setFilter] = useState(
-    submissions ? 'submitted' : staff ? 'all' : 'todo',
+    initial?.filter ?? (submissions ? 'submitted' : staff ? 'all' : 'todo'),
   );
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
-  const [scope, setScope] = useState('all');
+  const [search, setSearch] = useState(initial?.search ?? '');
+  const [page, setPage] = useState(initial?.page ?? 0);
+  const [scope, setScope] = useState(initial?.scope ?? 'all');
+  const restore = useRef<number | undefined>(undefined);
+  const frame = useRef<number | undefined>(undefined);
+  const restoreScroll = useCallback(() => {
+    if (restore.current === undefined) return;
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      if (restore.current !== undefined && scroll.current) {
+        scroll.current.scrollTo({ y: restore.current, animated: false });
+        restore.current = undefined;
+      }
+    });
+  }, [scroll]);
+  useFocusEffect(
+    useCallback(() => {
+      restore.current = positions?.get(key)?.offset;
+      positions?.delete(key);
+      return () => {
+        if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+      };
+    }, [key, positions]),
+  );
   const creationScope = useCreationScope(scope);
   const rows = useHomework('daily_list', {
     p_scope: scope,
@@ -34,6 +111,11 @@ export function AssignmentList({
     p_search: search.trim(),
     p_page: page,
   });
+  useEffect(() => {
+    if (rows.data?.length) restoreScroll();
+  }, [rows.data, restoreScroll]);
+  // A refreshed page may lose its last to-do while the detail screen is open.
+  if (page > 0 && rows.data?.length === 0) setPage(page - 1);
   const change = (filter: string) => {
     setFilter(filter);
     setPage(0);
@@ -142,7 +224,7 @@ export function AssignmentList({
       {rows.data === undefined ? (
         <FetchState error={rows.error} retry={rows.refresh} />
       ) : (
-        <>
+        <View onLayout={restoreScroll} style={{ gap: 16 }}>
           {rows.data.length === 0 && (
             <Card>
               <Body>
@@ -186,7 +268,15 @@ export function AssignmentList({
                     ? ' · ' + t(row.blocked)
                     : '')
                 }
-                onPress={() =>
+                onPress={() => {
+                  positions?.set(key, {
+                    staff,
+                    filter,
+                    search,
+                    page,
+                    scope,
+                    offset: offset.current,
+                  });
                   router.push({
                     pathname: '/assignment',
                     params: {
@@ -203,13 +293,13 @@ export function AssignmentList({
                           ? 'receipt'
                           : 'mine',
                     },
-                  })
-                }
+                  });
+                }}
               />
             </Card>
           ))}
           <Paging page={page} count={rows.data.length} onChange={setPage} />
-        </>
+        </View>
       )}
       {!submissions && (
         <Button

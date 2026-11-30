@@ -20,6 +20,7 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -71,6 +72,8 @@ export function Screen({
   header,
   dashboard = false,
   size = 'reading',
+  scrollRef,
+  onScroll,
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
@@ -78,6 +81,8 @@ export function Screen({
   header?: React.ReactNode;
   dashboard?: boolean;
   size?: 'reading' | 'workspace' | 'data';
+  scrollRef?: Ref<React.ComponentRef<typeof ScrollView>>;
+  onScroll?: ScrollViewProps['onScroll'];
 }>) {
   const { t } = useLanguage();
   const { theme } = useTheme();
@@ -91,6 +96,9 @@ export function Screen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={scrollRef}
+          onScroll={onScroll}
+          scrollEventThrottle={onScroll ? 16 : undefined}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.scroll,

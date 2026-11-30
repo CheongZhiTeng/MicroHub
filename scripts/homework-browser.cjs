@@ -422,6 +422,17 @@ async function run() {
       password,
       key: process.env.PUBLISHABLE_KEY,
     });
+    await require('./homework-list-browser.cjs')({
+      teacher,
+      alice,
+      api,
+      password,
+      origin,
+      device,
+      login,
+      click,
+      see,
+    });
     assert.deepEqual(errors, []);
     console.log(
       'Local Supabase + Pages passed: selected publish, non-recipient denial, two-device draft, two receipts, private grade, release, revision, dashboard and authenticated deep-link reload.',

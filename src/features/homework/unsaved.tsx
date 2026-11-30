@@ -15,14 +15,37 @@ export type Edit = {
 // Preserve unacknowledged typing through navigation or a transient network
 // failure. Only the signed-in account's in-memory copy survives a screen remount.
 const Unsaved = createContext<Map<string, Edit> | null>(null);
+type AssignmentListPosition = {
+  staff: boolean;
+  filter: string;
+  search: string;
+  page: number;
+  scope: string;
+  offset: number;
+};
+
+const ListPositions = createContext<Map<string, AssignmentListPosition> | null>(
+  null,
+);
+export function useListPositions() {
+  return useContext(ListPositions);
+}
 export function HomeworkDraftProvider({ children }: PropsWithChildren) {
   const { session } = useSession();
   const owner = session?.user.id;
   const cache = useMemo(
-    () => ({ owner, edits: new Map<string, Edit>() }),
+    () => ({
+      owner,
+      edits: new Map<string, Edit>(),
+      positions: new Map<string, AssignmentListPosition>(),
+    }),
     [owner],
   );
-  return <Unsaved.Provider value={cache.edits}>{children}</Unsaved.Provider>;
+  return (
+    <ListPositions.Provider value={cache.positions}>
+      <Unsaved.Provider value={cache.edits}>{children}</Unsaved.Provider>
+    </ListPositions.Provider>
+  );
 }
 export function useUnsavedEdit(id: string) {
   const cache = useContext(Unsaved);
