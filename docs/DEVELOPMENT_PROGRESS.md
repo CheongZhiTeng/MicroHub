@@ -1,5 +1,9 @@
 # Development progress
 
+## 创建区与小组人数发布 · 2026-12-01
+
+网页已在 `main` 与 `codex/github-pages` 发布至 `4db46c5`。[GitHub Pages](https://github.com/CheongZhiTeng/MicroHub/actions/runs/46619324600) 已确认线上版本与 15 个静态页面入口。正式 Supabase 迁移获授权，Cloud 缺少 Supabase 管理连接，正式账本及 `202612010002_group_publication_reach.sql` 的应用情况待核实。
+
 ## 网页创建入口与筛选 · 2026-12-01
 
 作业、活动、公告、签到和小组页面复用独立创建操作区，用主题边线与留白区分创建和筛选。沿用原有新建页面、弹窗及角色条件。项目检查 128 项测试通过，Pages 构建及桌面 Chromium 亮暗主题 30 项页面检查通过。本批已在功能分支验证，正式发布待授权。
