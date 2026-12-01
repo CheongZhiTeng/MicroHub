@@ -220,6 +220,10 @@ export function Card({
     </Reveal>
   );
 }
+export function CreationActions({ children }: PropsWithChildren) {
+  const { theme } = useTheme();
+  return <View style={makeStyles(theme).creationActions}>{children}</View>;
+}
 export function Body({ children }: PropsWithChildren) {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
@@ -823,6 +827,12 @@ const makeStyles = (theme: Theme) =>
       borderWidth: 1,
       borderColor: theme.color.border,
       ...theme.shadow,
+    },
+    creationActions: {
+      gap: 12,
+      paddingBottom: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.color.border,
     },
     sectionTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     badge: {

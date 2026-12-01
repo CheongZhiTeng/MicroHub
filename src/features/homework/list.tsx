@@ -9,6 +9,7 @@ import {
   Body,
   Button,
   Card,
+  CreationActions,
   Field,
   NavigationRow,
   Screen,
@@ -160,17 +161,19 @@ function AssignmentList({
             />
           )}
         {staff && (
-          <Button
-            disabled={!creationScope}
-            title={t('Create assignment')}
-            icon="homework"
-            onPress={() =>
-              router.push({
-                pathname: '/assignment-editor',
-                params: { scope: creationScope },
-              })
-            }
-          />
+          <CreationActions>
+            <Button
+              disabled={!creationScope}
+              title={t('Create assignment')}
+              icon="homework"
+              onPress={() =>
+                router.push({
+                  pathname: '/assignment-editor',
+                  params: { scope: creationScope },
+                })
+              }
+            />
+          </CreationActions>
         )}
         <ClassScope
           value={scope}

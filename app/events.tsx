@@ -9,6 +9,7 @@ import { useLanguage } from '../src/locales/provider';
 import {
   Button,
   Card,
+  CreationActions,
   Body,
   Heading,
   Field,
@@ -30,6 +31,20 @@ function Calendar({ teach }: { teach: boolean }) {
   return (
     <>
       <Card>
+        {teach && (
+          <CreationActions>
+            <Button
+              disabled={!creationScope}
+              title={t('New event')}
+              onPress={() =>
+                router.push({
+                  pathname: '/event-editor',
+                  params: { scope: creationScope },
+                })
+              }
+            />
+          </CreationActions>
+        )}
         <ClassScope
           value={scope}
           change={(s) => {
@@ -38,18 +53,7 @@ function Calendar({ teach }: { teach: boolean }) {
           }}
           groups={teach ? groups.data : []}
         />
-        {teach && (
-          <Button
-            disabled={!creationScope}
-            title={t('New event')}
-            onPress={() =>
-              router.push({
-                pathname: '/event-editor',
-                params: { scope: creationScope },
-              })
-            }
-          />
-        )}
+
         <Field
           label={t('Event date (MYT)')}
           hint={t('YYYY-MM-DD · Leave blank for upcoming events.')}

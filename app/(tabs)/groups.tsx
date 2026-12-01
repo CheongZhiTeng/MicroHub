@@ -11,6 +11,7 @@ import {
   Body,
   Button,
   Card,
+  CreationActions,
   Field,
   Heading,
   Loading,
@@ -187,15 +188,18 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
         <>
           {root && (
             <>
-              <Button
-                title={t('Create group')}
-                onPress={() => {
-                  setGroupName('');
-                  setCreateError('');
-                  setDiscardGroup(false);
-                  setCreating(true);
-                }}
-              />
+              <CreationActions>
+                {' '}
+                <Button
+                  title={t('Create group')}
+                  onPress={() => {
+                    setGroupName('');
+                    setCreateError('');
+                    setDiscardGroup(false);
+                    setCreating(true);
+                  }}
+                />
+              </CreationActions>
               <ConfirmDialog
                 visible={creating && !discardGroup}
                 title={t('Create group')}
@@ -302,38 +306,40 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
                   {group.state === 'active' &&
                     (root ||
                       group.roster.some((p) => p.id === user && p.leader)) && (
-                      <Button
-                        title={t('Create assignment')}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/assignment-editor',
-                            params: { scope: group.id },
-                          })
-                        }
-                      />
+                      <CreationActions>
+                        <Button
+                          title={t('Create assignment')}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/assignment-editor',
+                              params: { scope: group.id },
+                            })
+                          }
+                        />
+                        {root && (
+                          <>
+                            <Button
+                              title={t('New announcement')}
+                              onPress={() =>
+                                router.push({
+                                  pathname: '/announcement-editor',
+                                  params: { scope: group.id },
+                                })
+                              }
+                            />
+                            <Button
+                              title={t('New event')}
+                              onPress={() =>
+                                router.push({
+                                  pathname: '/event-editor',
+                                  params: { scope: group.id },
+                                })
+                              }
+                            />
+                          </>
+                        )}
+                      </CreationActions>
                     )}
-                  {root && group.state === 'active' && (
-                    <>
-                      <Button
-                        title={t('New announcement')}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/announcement-editor',
-                            params: { scope: group.id },
-                          })
-                        }
-                      />
-                      <Button
-                        title={t('New event')}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/event-editor',
-                            params: { scope: group.id },
-                          })
-                        }
-                      />
-                    </>
-                  )}
                   <Body>
                     {t(
                       {

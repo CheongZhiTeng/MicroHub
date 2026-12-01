@@ -7,6 +7,7 @@ import {
   Body,
   Button,
   Card,
+  CreationActions,
   Heading,
   Screen,
 } from '../src/components/ui';
@@ -43,6 +44,21 @@ function Feed() {
   const { items, groups, can_publish_club } = feed.data;
   return (
     <>
+      {(can_publish_club || groups.length > 0) && (
+        <CreationActions>
+          <Button
+            disabled={!creationScope}
+            title={t('New announcement')}
+            icon="announcement"
+            onPress={() =>
+              router.push({
+                pathname: '/announcement-editor',
+                params: { scope: creationScope },
+              })
+            }
+          />
+        </CreationActions>
+      )}
       <ClassScope
         value={scope}
         change={(s) => {
@@ -51,19 +67,7 @@ function Feed() {
         }}
         groups={groups}
       />
-      {(can_publish_club || groups.length > 0) && (
-        <Button
-          disabled={!creationScope}
-          title={t('New announcement')}
-          icon="announcement"
-          onPress={() =>
-            router.push({
-              pathname: '/announcement-editor',
-              params: { scope: creationScope },
-            })
-          }
-        />
-      )}
+
       {!items.length && (
         <Card>
           <Body>{t('No announcements on this page.')}</Body>

@@ -6,6 +6,7 @@ import {
   Body,
   Button,
   Card,
+  CreationActions,
   Heading,
   NavigationRow,
 } from '../../components/ui';
@@ -46,11 +47,13 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
   return (
     <>
       {teach && (
-        <Button
-          title={t('New attendance session')}
-          icon="attendance"
-          onPress={() => router.push('/attendance-new')}
-        />
+        <CreationActions>
+          <Button
+            title={t('New attendance session')}
+            icon="attendance"
+            onPress={() => router.push('/attendance-new')}
+          />
+        </CreationActions>
       )}
       <Choices
         items={[
