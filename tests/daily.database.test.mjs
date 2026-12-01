@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { homeworkBackend, admin, alice, bob } from './homework-backend.mjs';
+import {
+  homeworkBackend,
+  admin,
+  alice,
+  bob,
+  secondAdmin,
+} from './homework-backend.mjs';
 
 test('checked audiences, private weekly deadlines and authorized latest-version queues', async (t) => {
   const { db, as } = await homeworkBackend();
@@ -65,4 +71,52 @@ test('checked audiences, private weekly deadlines and authorized latest-version 
     ),
     /Audience changed/,
   );
+});
+
+test('group publication counts the roster while retaining management access', async (t) => {
+  const { db, as } = await homeworkBackend();
+  t.after(() => db.close());
+  const group = randomUUID(),
+    event = randomUUID(),
+    notice = randomUUID();
+  await db.query(
+    "update platform_roles set role='super_admin' where user_id in ($1,$2)",
+    [admin, secondAdmin],
+  );
+  await db.query(
+    "insert into club_groups(id,name,state,teacher_id) values($1,'Group 1','active',$2)",
+    [group, admin],
+  );
+  await db.query(
+    'insert into group_students(group_id,user_id,leader) values($1,$2,true),($1,$3,false)',
+    [group, alice, bob],
+  );
+  const read = async (user, sql, params = []) =>
+    (await as(user, 'select ' + sql + ' as value', params))[0].value;
+  assert.equal(await read(admin, 'class_reach(null)'), 4);
+  assert.equal(await read(admin, 'class_reach($1)', [group]), 3);
+  const publish =
+    "daily_event($1,$2,0,'Group meeting','','',now(),now()+interval '1 hour',false,$3)";
+  await assert.rejects(
+    read(admin, publish, [event, group, 4]),
+    /Audience changed/,
+  );
+  await read(admin, publish, [event, group, 3]);
+  await read(admin, "daily_announcement($1,$2,'Group news','Read',3)", [
+    notice,
+    group,
+  ]);
+  const events = "class_events_feed('all',null,null,0,false)";
+  const notices = "announcement_feed(0,false)->'items'";
+  for (const user of [admin, alice, bob, secondAdmin]) {
+    assert.equal((await read(user, events))[0].group_id, group);
+    assert.equal((await read(user, notices))[0].id, notice);
+  }
+  await db.query("update platform_roles set role='member' where user_id=$1", [
+    secondAdmin,
+  ]);
+  assert.deepEqual(await read(secondAdmin, events), []);
+  assert.deepEqual(await read(secondAdmin, notices), []);
+  await db.query("update profiles set status='suspended' where id=$1", [bob]);
+  assert.equal(await read(admin, 'class_reach($1)', [group]), 2);
 });

@@ -1,5 +1,9 @@
 # Development progress
 
+## 小组活动与公告受众 · 2026-12-01
+
+在 `fix/group-audience-and-creation-sections` 修正 `class_reach`。按有效组员与带组研教去重计数，大课沿用全会有效成员。数据库用例覆盖四人学会、三人组、错误人数拒绝发布、组外管理者可见、组外学生不可见和停用成员。增量迁移 `202612010002_group_publication_reach.sql` 已在独立 Supabase 本地栈执行。正式库本次未执行，迁移记录待核对。
+
 ## 网页正式发布 · 2026-12-01
 
 项目方已授权正式迁移与发布。`main` 与 `codex/github-pages` 已同步至 `8a7bcf9`。该提交通过 [GitHub 质量检查](https://github.com/CheongZhiTeng/MicroHub/actions/runs/46611532867)。[Pages 发布任务](https://github.com/CheongZhiTeng/MicroHub/actions/runs/46613753393/job/142526535125) 发布成功，并核对线上 `microhub-release.txt` 和 15 个公开入口的静态页面。
