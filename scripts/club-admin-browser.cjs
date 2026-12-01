@@ -141,6 +141,63 @@ module.exports = async function clubAdminBrowser({
   await phone.getByLabel('Position name').fill(title);
   await click(phone, 'Save');
   await see(phone, title);
+  const secondTitle = 'Librarian ' + student.studentId;
+  await click(phone, 'New position');
+  await phone.getByLabel('Position name').fill(secondTitle);
+  await click(phone, 'Save');
+  await see(phone, secondTitle);
+  await click(desk, 'Overview');
+  await click(desk, 'Members');
+  await desk.getByLabel('Search members').fill(student.studentId);
+  await see(desk, 'Council candidate');
+  await click(desk, 'Manage member');
+  await click(desk, 'Assign positions');
+  const secretary = desk.getByRole('checkbox', { name: title, exact: true });
+  await secretary.focus();
+  await desk.keyboard.press('Space');
+  await desk
+    .getByRole('checkbox', { name: title, checked: true, exact: true })
+    .waitFor();
+  await desk.getByRole('checkbox', { name: secondTitle, exact: true }).click();
+  await desk.getByLabel('Reason for change').fill('Committee appointments');
+  await click(desk, 'Confirm change');
+  await see(desk, secondTitle);
+
+  const viewer = await device(1280);
+  await login(viewer, await user('Committee directory reader', 'member'));
+  await viewer
+    .getByRole('link', { name: 'Go to Members', exact: true })
+    .click();
+  await viewer.getByLabel('Search name or student ID').fill(student.studentId);
+  await click(viewer, 'Search members');
+  const visibleName = viewer.getByTestId('motion-card').filter({
+    has: viewer.getByRole('heading', {
+      name: 'Council candidate',
+      exact: true,
+    }),
+  });
+  await visibleName.getByText(title, { exact: true }).waitFor();
+  await visibleName.getByText(secondTitle, { exact: true }).waitFor();
+  const links = viewer.getByTestId('desktop-sidebar').getByRole('link');
+  await links
+    .last()
+    .and(viewer.getByRole('link', { name: 'Go to All Tools' }))
+    .click();
+  await viewer
+    .getByRole('heading', { name: 'All Tools', exact: true })
+    .waitFor();
+  assert.equal(
+    await viewer
+      .getByRole('button', { name: 'Sign out of this device' })
+      .count(),
+    0,
+  );
+  await click(viewer, 'My profile');
+  await click(viewer, 'Sign out of this device');
+  await viewer.getByRole('button', { name: 'Sign in', exact: true }).waitFor();
+  await login(viewer, student, origin + '/profile/');
+  await see(viewer, title);
+  await see(viewer, secondTitle);
   await click(desk, 'Action history');
   await desk.getByLabel('Operator name or student ID').fill(chief.studentId);
   await see(desk, 'Member identity changed');
@@ -182,6 +239,6 @@ module.exports = async function clubAdminBrowser({
       .waitFor({ state: 'hidden' });
   }
   console.log(
-    'Club administration passed: single-use invitation, mobile enrollment, president appointment, position management and audit.',
+    'Club administration passed: single-use invitation, president appointment, multiple positions, directory and profile visibility, All Tools, sign-out and audit.',
   );
 };

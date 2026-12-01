@@ -1,7 +1,10 @@
 import { clubSection, clubSections, type ClubSection } from './sections';
+import { PositionLabels } from '../../components/position-labels';
+import { MotionPressable } from '../../components/motion';
+import { Icon } from '../../components/icon';
 import { useTheme } from '../../theme/provider';
 import { useCallback, useState } from 'react';
-import { Clipboard, Platform, Text } from 'react-native';
+import { Clipboard, Platform, Text, type PressableProps } from 'react-native';
 import { uuid } from 'expo';
 import { router } from 'expo-router';
 import {
@@ -40,7 +43,7 @@ const labels: Record<string, string> = {
   restore: 'Restore membership',
   suspend: 'Suspend account',
   resume: 'Resume account',
-  position: 'Assign position',
+  position: 'Assign positions',
   eligible: 'Active members',
   active: 'Active',
   inactive: 'Inactive',
@@ -64,6 +67,7 @@ type Person = {
   version: string;
   group_name: string | null;
   position_id: string | null;
+  position_ids?: string[];
 };
 type Position = { id: string; title: string; active: boolean };
 type Invite = {
@@ -211,6 +215,7 @@ function MemberList({ initial }: { initial: string }) {
     [action, setAction] = useState('identity'),
     [value, setValue] = useState(''),
     [reason, setReason] = useState('');
+  const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
   const q = usePanel<Person[]>('members', search, filter, group, page),
     positions = usePositions(),
     act = useHomeworkAction();
@@ -270,12 +275,22 @@ function MemberList({ initial }: { initial: string }) {
           {q.data.slice(0, 20).map((p) => (
             <Card key={p.id}>
               <Heading>{name(p)}</Heading>
+              <PositionLabels
+                titles={(positions.data ?? [])
+                  .filter(
+                    (position) =>
+                      position.active &&
+                      (p.position_ids
+                        ? p.position_ids.includes(position.id)
+                        : p.position_id === position.id),
+                  )
+                  .map((position) => position.title)}
+              />
               <Body>
                 {[
                   p.student_id,
                   t(clubLabel(p.identity)),
                   p.group_name,
-                  positions.data?.find((x) => x.id === p.position_id)?.title,
                   p.membership === 'inactive'
                     ? t('Inactive')
                     : p.account === 'suspended'
@@ -294,6 +309,7 @@ function MemberList({ initial }: { initial: string }) {
                   );
                   setValue(p.identity);
                   setReason('');
+                  setSelectedPositions(p.position_ids ?? []);
                 }}
               />
             </Card>
@@ -310,18 +326,27 @@ function MemberList({ initial }: { initial: string }) {
         busy={act.busy}
         disabled={
           !reason.trim() ||
+          (action === 'position' && !positions.data) ||
           (action === 'identity' && value === person?.identity)
         }
         onConfirm={() =>
           void act.run(async () => {
             try {
-              await clubRpc('club_member_change', {
-                p_id: person!.id,
-                p_version: person!.version,
-                p_action: action,
-                p_value: value || null,
-                p_reason: reason.trim(),
-              });
+              if (action === 'position' && person!.position_ids) {
+                await clubRpc('club_set_member_positions', {
+                  p_id: person!.id,
+                  p_version: person!.version,
+                  p_positions: selectedPositions,
+                  p_reason: reason.trim(),
+                });
+              } else
+                await clubRpc('club_member_change', {
+                  p_id: person!.id,
+                  p_version: person!.version,
+                  p_action: action,
+                  p_value: value || null,
+                  p_reason: reason.trim(),
+                });
               setPerson(null);
               return 'Saved';
             } catch (error) {
@@ -360,18 +385,46 @@ function MemberList({ initial }: { initial: string }) {
             onChange={setValue}
           />
         )}
-        {action === 'position' && (
-          <Choices
-            items={[
-              ['', t('No position')],
-              ...(positions.data ?? [])
-                .filter((x) => x.active)
-                .map((x) => [x.id, x.title] as const),
-            ]}
-            value={value}
-            onChange={setValue}
-          />
-        )}
+        {action === 'position' &&
+          (!positions.data ? (
+            <FetchState retry={positions.refresh} error={positions.error} />
+          ) : person?.position_ids ? (
+            <>
+              <Body>
+                {t(
+                  'Select all positions that apply. Clear all selections to remove them.',
+                )}
+              </Body>
+              {positions.data
+                .filter((position) => position.active)
+                .map((position) => (
+                  <PositionOption
+                    key={position.id}
+                    title={position.title}
+                    checked={selectedPositions.includes(position.id)}
+                    disabled={act.busy}
+                    toggle={() =>
+                      setSelectedPositions((ids) =>
+                        ids.includes(position.id)
+                          ? ids.filter((id) => id !== position.id)
+                          : [...ids, position.id],
+                      )
+                    }
+                  />
+                ))}
+            </>
+          ) : (
+            <Choices
+              items={[
+                ['', t('No position')],
+                ...positions.data
+                  .filter((x) => x.active)
+                  .map((x) => [x.id, x.title] as const),
+              ]}
+              value={value}
+              onChange={setValue}
+            />
+          ))}
         <Body>
           {t(
             action === 'remove'
@@ -393,6 +446,56 @@ function MemberList({ initial }: { initial: string }) {
         {!!act.error && <Notice error text={t(act.error)} />}
       </ConfirmDialog>
     </>
+  );
+}
+function PositionOption({
+  title,
+  checked,
+  disabled,
+  toggle,
+}: {
+  title: string;
+  checked: boolean;
+  disabled: boolean;
+  toggle: () => void;
+}) {
+  const { theme } = useTheme();
+  return (
+    <MotionPressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={title}
+      accessibilityState={{ checked, disabled }}
+      aria-checked={checked}
+      disabled={disabled}
+      onPress={toggle}
+      {...(Platform.OS === 'web'
+        ? {
+            onKeyDown(
+              event:
+                | Parameters<NonNullable<PressableProps['onKeyDown']>>[0]
+                | React.KeyboardEvent,
+            ) {
+              if (!('key' in event) || event.key !== ' ' || disabled) return;
+              event.preventDefault();
+              if (!('repeat' in event && event.repeat)) toggle();
+            },
+          }
+        : {})}
+      style={{
+        minHeight: theme.target.minimum,
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: checked ? theme.color.primary : theme.color.border,
+        borderRadius: theme.radii.sm,
+        backgroundColor: checked ? theme.color.selected : theme.color.surface,
+        padding: 10,
+        gap: 8,
+      }}
+    >
+      <Text style={{ color: theme.color.text, flex: 1 }}>{title}</Text>
+      {checked && <Icon name="check" size={18} />}
+    </MotionPressable>
   );
 }
 function Invites({ initial }: { initial: string }) {

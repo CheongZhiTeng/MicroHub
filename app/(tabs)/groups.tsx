@@ -1,3 +1,5 @@
+import { PositionLabels } from '../../src/components/position-labels';
+import { useRosterPositions } from '../../src/features/club/positions';
 import { ConfirmDialog } from '../../src/components/confirm-dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View, useWindowDimensions } from 'react-native';
@@ -87,6 +89,9 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
       archived ? g.state === 'archived' : g.state !== 'archived',
     ) ?? [];
   const group = visible.find((g) => g.id === id) ?? visible[0];
+  const positions = useRosterPositions(
+    group?.roster.map((person) => person.id) ?? [],
+  );
   const conflicts = (data?.groups ?? []).filter(
     (g) =>
       g.teacher_id &&
@@ -372,15 +377,23 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
                       ' · ' +
                       t(role) +
                       (p.eligible ? '' : ' · ' + t('Inactive'));
-                    return management ? (
-                      <Button
-                        key={p.id}
-                        title={title}
-                        variant="secondary"
-                        onPress={() => choose(p)}
-                      />
-                    ) : (
-                      <Body key={p.id}>{title}</Body>
+                    return (
+                      <View key={p.id} style={{ gap: 6 }}>
+                        {management ? (
+                          <Button
+                            title={title}
+                            variant="secondary"
+                            onPress={() => choose(p)}
+                          />
+                        ) : (
+                          <Body>{title}</Body>
+                        )}
+                        <PositionLabels
+                          titles={(positions.data ?? [])
+                            .filter((position) => position.member_id === p.id)
+                            .map((position) => position.title)}
+                        />
+                      </View>
                     );
                   })}
                   {management && group.state === 'draft' && (

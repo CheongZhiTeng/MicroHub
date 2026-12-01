@@ -1,11 +1,7 @@
-import { useState } from 'react';
 import { router, type Href } from 'expo-router';
 import { useLanguage } from '../locales/provider';
-import { useBusy } from '../features/busy';
 import type { Identity } from '../features/identity';
-import { client } from '../lib/supabase';
-import { errorMessage } from '../lib/validation';
-import { NavigationRow, Button, Notice } from './ui';
+import { NavigationRow } from './ui';
 export function AccountLinks({
   identity,
   close,
@@ -18,21 +14,6 @@ export function AccountLinks({
     close?.();
     router.push(href);
   }
-  const [error, setError] = useState('');
-  const { busy, start, finish } = useBusy();
-  const signOut = async () => {
-    if (!start()) return;
-    try {
-      const { error } = await client().auth.signOut({ scope: 'local' });
-      if (error) throw error;
-      close?.();
-      router.replace('/sign-in');
-    } catch (error) {
-      setError(errorMessage(error));
-    } finally {
-      finish();
-    }
-  };
   return (
     <>
       <NavigationRow
@@ -109,14 +90,6 @@ export function AccountLinks({
         title={t('Settings')}
         onPress={() => go('/settings')}
       />
-      <Button
-        icon="logout"
-        title={t('Sign out of this device')}
-        variant="secondary"
-        busy={busy}
-        onPress={() => void signOut()}
-      />
-      {Boolean(error) && <Notice error text={error} />}
     </>
   );
 }

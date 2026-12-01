@@ -41,7 +41,7 @@ export default function Settings() {
         )}
       </Access>
       <Button
-        title={t('Back to More')}
+        title={t('Back to All Tools')}
         variant="secondary"
         onPress={() => router.replace('/(tabs)/more')}
       />

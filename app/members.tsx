@@ -1,3 +1,5 @@
+import { PositionLabels } from '../src/components/position-labels';
+import { memberPositions } from '../src/features/club/positions';
 import { officeLabel } from '../src/features/identity';
 import {
   hasBilingualNames,
@@ -30,6 +32,7 @@ type Member = ProfileNames & {
   student_id: string;
   class_name: string;
   avatar_id?: string | null;
+  positionTitles?: string[];
   platform_roles: { role: string; office?: string } | null;
 };
 function Directory({
@@ -68,7 +71,17 @@ function Directory({
       if (filter) request = request.or(filter);
       const { data, error } = await request.returns<Member[]>();
       if (error) throw error;
-      if (requestId === generation.current) setMembers(data ?? []);
+      const rows = data ?? [];
+      const positions = await memberPositions(rows.map((member) => member.id));
+      if (requestId === generation.current)
+        setMembers(
+          rows.map((member) => ({
+            ...member,
+            positionTitles: positions
+              .filter((pos) => pos.member_id === member.id)
+              .map((pos) => pos.title),
+          })),
+        );
     } catch (error) {
       if (requestId !== generation.current) return;
       setError(errorMessage(error));
@@ -132,7 +145,13 @@ function Directory({
               }
             >
               <View
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  flex: width >= 1024 ? 1 : undefined,
+                  minWidth: 0,
+                }}
               >
                 <Avatar
                   owner={member.id}
@@ -143,6 +162,7 @@ function Directory({
                   <Heading>
                     {profileName(member, language) || member.student_id}
                   </Heading>
+                  <PositionLabels titles={member.positionTitles ?? []} />
                 </View>
               </View>
               <Body>

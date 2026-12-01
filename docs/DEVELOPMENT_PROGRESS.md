@@ -1,5 +1,9 @@
 # Development progress
 
+## 全部工具、资料退出与多职位 · 2026-12-01
+
+延续 `codex/ui-ux-overhaul@fba424f`，本轮以网页验收为主。退出登录移动到个人资料页，「全部工具」放到桌面侧栏最后。全权限后台可为同一成员分配多个委员会职位，成员目录、小组名单及本人资料和首页在姓名附近显示职位。迁移 `202612010001_multiple_committee_positions.sql` 已在隔离本地 Supabase 执行，正式库待另行授权。原有职位已用迁移前后测试核对。[专项记录](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)
+
 ## 手机作业回执与发还确认 · 2026-11-30
 
 从 `codex/ui-ux-overhaul@cd4fe1a` 继续。学生提交后直接看到该作业的服务端回执，预览可返回编辑。研教在确认发还或要求修改前可再次核对成员、学号、作业和版本。权限、迁移和生产环境均无变更。手机视口的验收及截图见[专项记录](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)。

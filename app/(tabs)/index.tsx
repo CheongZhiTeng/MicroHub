@@ -1,3 +1,5 @@
+import { PositionLabels } from '../../src/components/position-labels';
+import { useMemberPositions } from '../../src/features/club/positions';
 import { hasBilingualNames, profileName } from '../../src/lib/profile-name';
 import { useLanguage } from '../../src/locales/provider';
 import {
@@ -25,6 +27,11 @@ import { errorMessage } from '../../src/lib/validation';
 export default function Home() {
   const { t, language } = useLanguage();
   const { identity, loading, error, reload } = useIdentity();
+  const positions = useMemberPositions(
+    identity?.member && identity.profile.status === 'active'
+      ? identity.profile.id
+      : undefined,
+  );
   const name = identity ? profileName(identity.profile, language) : '';
   const { busy, start, finish } = useBusy();
   const [message, setMessage] = useState('');
@@ -55,6 +62,9 @@ export default function Home() {
           : t('Welcome to your club')
       }
     >
+      <PositionLabels
+        titles={(positions.data ?? []).map((position) => position.title)}
+      />
       {loading ? (
         <Loading />
       ) : error ? (

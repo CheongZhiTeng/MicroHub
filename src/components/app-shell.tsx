@@ -45,6 +45,7 @@ function DesktopNavigation() {
         : '/administration',
       'shield',
     ]);
+  links.push([t('All Tools'), '/more', 'more']);
   return (
     <SafeAreaView
       edges={['top', 'bottom', 'left']}
@@ -61,7 +62,7 @@ function DesktopNavigation() {
       <View style={{ height: 60 }}>
         <Brand subtitle={t('Your campus. Your people.')} />
       </View>
-      <ScrollView contentContainerStyle={{ gap: 4 }}>
+      <ScrollView contentContainerStyle={{ gap: 4, flexGrow: 1 }}>
         {links.map(([label, href, icon]) => (
           <Link key={label} href={href} asChild>
             <MotionPressable
@@ -72,6 +73,7 @@ function DesktopNavigation() {
                 alignItems: 'center',
                 gap: 12,
                 minHeight: 44,
+                marginTop: href === '/more' ? 'auto' : undefined,
                 padding: 12,
                 borderRadius: 12,
                 backgroundColor:

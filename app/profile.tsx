@@ -1,6 +1,9 @@
 import { officeLabel } from '../src/features/identity';
 import { ProfilePhoto } from '../src/features/profile-photo';
-import { hasBilingualNames } from '../src/lib/profile-name';
+import { PositionLabels } from '../src/components/position-labels';
+import { useMemberPositions } from '../src/features/club/positions';
+import { useSession } from '../src/features/session';
+import { hasBilingualNames, profileName } from '../src/lib/profile-name';
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
 import { router } from 'expo-router';
@@ -10,6 +13,7 @@ import {
   Button,
   Card,
   Field,
+  Heading,
   Notice,
   Screen,
   SectionTitle,
@@ -26,6 +30,9 @@ function ProfileForm({
   refresh: () => Promise<void>;
 }) {
   const { t, language } = useLanguage();
+  const positions = useMemberPositions(
+    identity.member ? identity.profile.id : undefined,
+  );
   const bilingual = hasBilingualNames(identity.profile);
   const [nameZh, setNameZh] = useState(identity.profile.name_zh ?? '');
   const [nameEn, setNameEn] = useState(
@@ -79,6 +86,11 @@ function ProfileForm({
           identity.profile.display_name
         }
       />
+      <Heading>{profileName(identity.profile, language)}</Heading>
+      <PositionLabels
+        titles={(positions.data ?? []).map((position) => position.title)}
+      />
+      {positions.error && <Notice error text={positions.error} />}
       {identity.role === 'super_admin' && (
         <Body>{t(officeLabel(identity.office))}</Body>
       )}
@@ -125,6 +137,38 @@ function ProfileForm({
     </Card>
   );
 }
+function SignOut() {
+  const { t } = useLanguage();
+  const { session } = useSession();
+  const { busy, start, finish } = useBusy();
+  const [error, setError] = useState('');
+  if (!session) return null;
+  async function signOut() {
+    if (!start()) return;
+    setError('');
+    try {
+      const { error } = await client().auth.signOut({ scope: 'local' });
+      if (error) throw error;
+      router.replace('/sign-in');
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      finish();
+    }
+  }
+  return (
+    <Card>
+      <Button
+        icon="logout"
+        title={t('Sign out of this device')}
+        variant="secondary"
+        busy={busy}
+        onPress={() => void signOut()}
+      />
+      {!!error && <Notice error text={error} />}
+    </Card>
+  );
+}
 export default function Profile() {
   const { t } = useLanguage();
   return (
@@ -143,6 +187,7 @@ export default function Profile() {
           />
         )}
       </Access>
+      <SignOut />
       <Button
         title={t('Back to home')}
         variant="secondary"

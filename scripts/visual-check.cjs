@@ -626,11 +626,12 @@ async function main() {
         }
         // Native tab items are web links.
         if (size.width >= 1024) {
-          await page
-            .getByRole('link', { name: 'Go to Settings', exact: true })
+          const links = page.getByTestId('desktop-sidebar').getByRole('link');
+          await links
+            .last()
+            .and(page.getByRole('link', { name: 'Go to All Tools' }))
             .click();
-          await click('Back to More');
-        } else await page.getByRole('tab', { name: /More/ }).click();
+        } else await page.getByRole('tab', { name: /All Tools/ }).click();
         await page
           .getByRole('button', { name: 'Settings', exact: true })
           .waitFor();
@@ -646,7 +647,7 @@ async function main() {
           .getByText('Appearance & language', { exact: true })
           .waitFor();
         await snapshot('settings');
-        await click('Back to More');
+        await click('Back to All Tools');
         await click('Resources');
         await page
           .getByText('Room for your next big idea', { exact: true })
@@ -656,11 +657,12 @@ async function main() {
         // Role variation is restricted to this browser's intercepted HTTP fixture.
         role = 'admin';
         if (size.width >= 1024) {
-          await page
-            .getByRole('link', { name: 'Go to Settings', exact: true })
+          const links = page.getByTestId('desktop-sidebar').getByRole('link');
+          await links
+            .last()
+            .and(page.getByRole('link', { name: 'Go to All Tools' }))
             .click();
-          await click('Back to More');
-        } else await page.getByRole('tab', { name: /More/ }).click();
+        } else await page.getByRole('tab', { name: /All Tools/ }).click();
         await click('Administration');
         await page.getByText('Jamie Lee', { exact: true }).waitFor();
         await snapshot('administration');

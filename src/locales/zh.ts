@@ -568,7 +568,11 @@ export const zh: Readonly<Record<string, string>> = {
     '学校邮箱用于验证身份。入会权限由学会管理员审批。',
   'For account concerns or a deletion request, contact your school club administrator. In-app deletion requests are planned for V2.':
     '如有账号问题或需要注销，请联系学会管理员。应用内注销功能将在 V2 提供。',
-  'Back to More': '返回更多',
+  'All Tools': '全部工具',
+  'Back to All Tools': '返回全部工具',
+  'Assign positions': '分配职位',
+  'Select all positions that apply. Clear all selections to remove them.':
+    '可选择多个职位。取消所有勾选可移除全部职位。',
   'My profile': '我的资料',
   'A familiar face in your school community.': '查看和更新个人资料。',
   'Personal details': '个人信息',

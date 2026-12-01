@@ -1,3 +1,5 @@
+import { PositionLabels } from '../../src/components/position-labels';
+import { useMemberPositions } from '../../src/features/club/positions';
 import { AccountLinks } from '../../src/components/account-links';
 import { profileName } from '../../src/lib/profile-name';
 import { useLanguage } from '../../src/locales/provider';
@@ -13,8 +15,13 @@ import { useIdentity } from '../../src/features/identity';
 export default function More() {
   const { t, language } = useLanguage();
   const { identity } = useIdentity();
+  const positions = useMemberPositions(
+    identity?.member && identity.profile.status === 'active'
+      ? identity.profile.id
+      : undefined,
+  );
   return (
-    <Screen title={t('Your space')}>
+    <Screen title={t('All Tools')}>
       <Card>
         <Avatar
           owner={identity?.profile.id}
@@ -26,6 +33,9 @@ export default function More() {
           {(identity && profileName(identity.profile, language)) ||
             'Make yourself at home'}
         </Heading>
+        <PositionLabels
+          titles={(positions.data ?? []).map((position) => position.title)}
+        />
         <AccountLinks identity={identity} />
       </Card>
       <Card>

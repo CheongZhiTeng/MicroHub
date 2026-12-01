@@ -9,5 +9,5 @@ export const workNavigation = [
     icon: 'attendance',
   },
   { name: 'groups', href: '/groups', title: 'My group', icon: 'members' },
-  { name: 'more', href: '/more', title: 'More', icon: 'more' },
+  { name: 'more', href: '/more', title: 'All Tools', icon: 'more' },
 ] as const;

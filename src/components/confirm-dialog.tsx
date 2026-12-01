@@ -45,7 +45,7 @@ export function ConfirmDialog({
     const buttons = () =>
       Array.from(
         container()?.querySelectorAll<HTMLElement>(
-          'input:not(:disabled),textarea:not(:disabled),button:not(:disabled), [role="button"][tabindex="0"]',
+          'input:not(:disabled),textarea:not(:disabled),button:not(:disabled), [role="button"][tabindex="0"], [role="checkbox"][tabindex="0"]:not([aria-disabled="true"])',
         ) ?? [],
       );
     const timer = requestAnimationFrame(() => {
