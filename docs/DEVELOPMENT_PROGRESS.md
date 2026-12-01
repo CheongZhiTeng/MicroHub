@@ -1,5 +1,11 @@
 # Development progress
 
+## 网页正式发布 · 2026-12-01
+
+项目方已授权正式迁移与发布。`main` 与 `codex/github-pages` 已同步至 `8a7bcf9`。该提交通过 [GitHub 质量检查](https://github.com/CheongZhiTeng/MicroHub/actions/runs/46611532867)。[Pages 发布任务](https://github.com/CheongZhiTeng/MicroHub/actions/runs/46613753393/job/142526535125) 发布成功，并核对线上 `microhub-release.txt` 和 15 个公开入口的静态页面。
+
+正式 Supabase 迁移 `202612010001_multiple_committee_positions.sql` 待执行。Cloud 当前无法连接生产库，也没有 Supabase 管理登录，因此未读取正式迁移记录。新版网页允许继续使用单职位管理。迁移成功后启用多职位分配和姓名旁的职位标签。下一步在已登录的 Codespace 对 `8a7bcf9` 执行 `db push --dry-run`，核对正式项目和迁移版本，应用后以 `migration list` 核实，再验证后台与成员名单。
+
 ## 全部工具、资料退出与多职位 · 2026-12-01
 
 延续 `codex/ui-ux-overhaul@fba424f`，本轮以网页验收为主。退出登录移动到个人资料页，「全部工具」放到桌面侧栏最后。全权限后台可为同一成员分配多个委员会职位，成员目录、小组名单及本人资料和首页在姓名附近显示职位。迁移 `202612010001_multiple_committee_positions.sql` 已在隔离本地 Supabase 执行，正式库待另行授权。原有职位已用迁移前后测试核对。[专项记录](implementation/ui-ux-overhaul/UI_UX_PROGRESS.md)
