@@ -11,6 +11,7 @@ const {
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 
+const basePath = (process.env.PAGES_BASE_PATH ?? '').replace(/\/+$/, '');
 const output = path.resolve(process.argv[2] ?? 'dist/pages');
 const { error } = readPublicConfig(
   process.env.EXPO_PUBLIC_SUPABASE_URL,
@@ -36,7 +37,12 @@ execFileSync(
   ],
   {
     stdio: 'inherit',
-    env: { ...process.env, EXPO_NO_DOTENV: '1', MICROHUB_GITHUB_PAGES: '1' },
+    env: {
+      ...process.env,
+      EXPO_NO_DOTENV: '1',
+      MICROHUB_GITHUB_PAGES: '1',
+      PAGES_BASE_PATH: basePath,
+    },
   },
 );
 
@@ -50,12 +56,12 @@ const revision = createHash('sha256')
   .digest('hex')
   .slice(0, 12);
 const html = readFileSync(entry, 'utf8');
-const iconHref = 'href="/MicroHub/favicon.ico"';
+const iconHref = `href="${basePath}/favicon.ico"`;
 if (!html.includes(iconHref))
   throw new Error('Expo favicon link is missing from the Pages entry.');
 writeFileSync(
   entry,
-  html.replace(iconHref, `href="/MicroHub/favicon.ico?v=${revision}"`),
+  html.replace(iconHref, `href="${basePath}/favicon.ico?v=${revision}"`),
 );
 const routes = new Set();
 for (const file of readdirSync(app, { withFileTypes: true, recursive: true })) {

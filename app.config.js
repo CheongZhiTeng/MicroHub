@@ -3,7 +3,10 @@ module.exports = ({ config }) => {
 
   return {
     ...config,
-    experiments: { ...config.experiments, baseUrl: '/MicroHub' },
+    experiments: {
+      ...config.experiments,
+      baseUrl: process.env.PAGES_BASE_PATH || '',
+    },
     web: { ...config.web, output: 'single' },
   };
 };

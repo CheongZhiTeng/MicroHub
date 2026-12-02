@@ -13,6 +13,11 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      base_path: ${{ steps.pages.outputs.base_path }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +27,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - uses: actions/configure-pages@v5
+        id: pages
       - run: npm run build:pages
         env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       - name: Mark the build with its source commit
@@ -42,16 +50,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/configure-pages@v5
-        id: pages
-      - name: Check the published base path
-        env:
-          PAGES_BASE: ${{ steps.pages.outputs.base_path }}
-        run: test "$PAGES_BASE" = "/MicroHub"
       - uses: actions/deploy-pages@v4
         id: deployment
       - name: Verify the published homepage, sign-in and groups routes
         env:
+          PAGES_BASE_PATH: ${{ needs.build.outputs.base_path }}
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           set -euo pipefail
@@ -75,7 +78,7 @@ jobs:
             for attempt in {1..12}; do
               if curl --fail --silent --show-error --location --max-time 8 \
                     --output "$RUNNER_TEMP/microhub-page.html" "$url" &&
-                 grep -Fq '/MicroHub/_expo/static/js/web/entry-' "$RUNNER_TEMP/microhub-page.html"; then
+                 grep -Fq "src=\"${PAGES_BASE_PATH%/}/_expo/static/js/web/entry-" "$RUNNER_TEMP/microhub-page.html"; then
                 echo "Expo app verified at $url"
                 matched=true
                 break
