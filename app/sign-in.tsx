@@ -70,6 +70,10 @@ export default function SignIn() {
           }
         />
       );
+    if (next === 'club-tools')
+      return (
+        <Redirect href={{ pathname: '/club-tools', params: { section } }} />
+      );
     if (next === 'resources' || next === 'resource-editor')
       return (
         <Redirect

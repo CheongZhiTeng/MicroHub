@@ -10,6 +10,7 @@ import {
 import { AppState, Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { resetResourceCache } from './resource-cache';
 import { errorMessage } from '../lib/validation';
 
 type SessionState = {
@@ -40,6 +41,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       .then(({ data, error }) => {
         if (current !== version.current) return;
         if (error) throw error;
+        resetResourceCache(data.session?.user.id);
         setSession(data.session);
         setLoading(false);
       })
@@ -56,6 +58,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, next) => {
       version.current++;
+      resetResourceCache(next?.user.id);
       setSession(next);
       setLoading(false);
       setError(null);

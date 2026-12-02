@@ -31,11 +31,16 @@ export default function Settings() {
                 variant="secondary"
                 onPress={() => router.push('/profile')}
               />
-              <Body>
-                {t(
-                  'For account concerns or a deletion request, contact your school club administrator. In-app deletion requests are planned for V2.              ',
-                )}
-              </Body>
+              <Button
+                title={t('Privacy requests')}
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/club-tools',
+                    params: { section: 'privacy' },
+                  })
+                }
+              />
             </Card>
           </>
         )}

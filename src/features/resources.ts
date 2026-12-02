@@ -26,18 +26,27 @@ type Library = {
   can_publish_club: boolean;
 };
 
+export async function loadResourceLibrary(
+  search: string,
+  page: number,
+  id?: string,
+) {
+  const { data, error } = await client().rpc('resource_library', {
+    p_search: search,
+    p_page: page,
+    p_id: id ?? null,
+  });
+  if (error?.code === 'PGRST202' || error?.code === '42883')
+    throw Error('Learning resources are awaiting a database update.');
+  if (error) throw error;
+  return data as Library;
+}
+
 export function useResources(search = '', page = 0, id?: string) {
-  const load = useCallback(async () => {
-    const { data, error } = await client().rpc('resource_library', {
-      p_search: search,
-      p_page: page,
-      p_id: id ?? null,
-    });
-    if (error?.code === 'PGRST202' || error?.code === '42883')
-      throw Error('Learning resources are awaiting a database update.');
-    if (error) throw error;
-    return data as Library;
-  }, [search, page, id]);
+  const load = useCallback(
+    () => loadResourceLibrary(search, page, id),
+    [search, page, id],
+  );
   return useFocusedQuery(load);
 }
 
@@ -146,31 +155,16 @@ export async function openResource(item: Resource) {
     else await Linking.openURL(url);
     return;
   }
-  const { data, error } = await client().rpc('resource_download', {
-    p_id: item.id,
-    p_revision: item.revision,
-  });
-  if (error) throw error;
-  if (typeof data?.base64 !== 'string' || typeof data?.filename !== 'string')
-    throw Error('Resource unavailable.');
-  const base64 = data.base64.replace(/\s/g, '');
+  const data = await readResourceFile(item);
   if (Platform.OS === 'web') {
-    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-    const url = URL.createObjectURL(
-      new Blob([bytes], { type: 'application/octet-stream' }),
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = data.filename;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    downloadResourceInBrowser(data);
   } else {
     const folder = new Directory(Paths.cache, uuid.v4());
     folder.create();
     try {
       const file = new File(folder, data.filename);
       file.create();
-      await file.write(base64, { encoding: EncodingType.Base64 });
+      await file.write(data.base64, { encoding: EncodingType.Base64 });
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/octet-stream',
       });
@@ -178,4 +172,35 @@ export async function openResource(item: Resource) {
       folder.delete();
     }
   }
+}
+
+export async function readResourceFile(item: Resource) {
+  const { data, error } = await client().rpc('resource_download', {
+    p_id: item.id,
+    p_revision: item.revision,
+  });
+  if (error) throw error;
+  if (typeof data?.base64 !== 'string' || typeof data?.filename !== 'string')
+    throw Error('Resource unavailable.');
+  return {
+    filename: data.filename as string,
+    base64: (data.base64 as string).replace(/\s/g, ''),
+  };
+}
+
+export function downloadResourceInBrowser(file: {
+  base64: string;
+  filename: string;
+}) {
+  const bytes = Uint8Array.from(atob(file.base64), (char) =>
+    char.charCodeAt(0),
+  );
+  const url = URL.createObjectURL(
+    new Blob([bytes], { type: 'application/octet-stream' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = file.filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

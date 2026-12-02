@@ -51,7 +51,7 @@ Add a new timestamped migration for every schema/policy change; never edit a dep
 
 ## Before real student data
 
-Agree school authorization, privacy contact, minimal profile fields, retention schedule and incident owner. Configure SMTP, Auth rate limits, project backups and monitoring. The V2 deletion workflow is not implemented: handle requests through the school's documented process. There is no promise of legal compliance or a tested production restore. Account suspension blocks protected database access immediately; Supabase access JWTs may remain cryptographically valid until expiry, but cannot bypass the live database status check. Sign-out revokes refresh sessions; native persisted tokens are cleared locally.
+Agree school authorization, privacy contact, minimal profile fields, retention schedule and incident owner. Configure SMTP, Auth rate limits, project backups and monitoring. V2 privacy requests start in Settings and are processed through the school's documented procedure. See [V2 operations](V2_OPERATIONS.md) for the isolated restore drill and the hosted restore process. Account suspension blocks protected database access immediately; Supabase access JWTs may remain cryptographically valid until expiry, but cannot bypass the live database status check. Sign-out revokes refresh sessions; native persisted tokens are cleared locally.
 
 ### Profile photos
 

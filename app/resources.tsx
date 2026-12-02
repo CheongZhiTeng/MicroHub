@@ -1,5 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Platform } from 'react-native';
+import { useSession } from '../src/features/session';
+import { cacheResource } from '../src/features/resource-cache';
+import {
+  OfflineReading,
+  useResourcesOffline,
+} from '../src/features/resources-offline';
 import {
   Badge,
   Body,
@@ -18,6 +25,8 @@ import { useBusy } from '../src/features/busy';
 import { FetchState, Paging } from '../src/features/homework/controls';
 import {
   openResource,
+  readResourceFile,
+  loadResourceLibrary,
   resourceId,
   safeResourceUrl,
   useResources,
@@ -118,12 +127,19 @@ function ResourceList() {
   );
 }
 
-function ResourceDetail({ item }: { item: Resource }) {
+function ResourceDetail({
+  item,
+  account,
+}: {
+  item: Resource;
+  account: string;
+}) {
   const { t, dueLabel } = useLanguage();
   const { busy, start, finish } = useBusy();
   const [confirm, setConfirm] = useState(false);
   const url = item.url && safeResourceUrl(item.url);
   const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
   async function run(action: () => Promise<void>) {
     if (!start()) return;
     setError('');
@@ -151,6 +167,32 @@ function ResourceDetail({ item }: { item: Resource }) {
         busy={busy}
         onPress={() => void run(() => openResource(item))}
       />
+      {Platform.OS === 'web' && item.group_id === null && (
+        <Button
+          title={t(saved ? 'Saved in this tab' : 'Save for offline reading')}
+          variant="secondary"
+          disabled={busy || saved}
+          onPress={() =>
+            void run(async () => {
+              const ok = await cacheResource(account, async () => {
+                const latest = (await loadResourceLibrary('', 0, item.id))
+                  .items[0];
+                if (!latest || latest.group_id !== null)
+                  throw Error('Resource unavailable.');
+                return {
+                  id: latest.id,
+                  title: latest.title,
+                  description: latest.description,
+                  ...(latest.filename
+                    ? { file: await readResourceFile(latest) }
+                    : {}),
+                };
+              });
+              setSaved(ok);
+            })
+          }
+        />
+      )}
       {!!error && <Notice error text={t(error)} />}
       {item.can_manage && (
         <>
@@ -191,7 +233,7 @@ function ResourceDetail({ item }: { item: Resource }) {
   );
 }
 
-function Detail({ id }: { id: string }) {
+function Detail({ id, account }: { id: string; account: string }) {
   const { t } = useLanguage();
   const library = useResources('', 0, id);
   if (!library.data)
@@ -205,7 +247,7 @@ function Detail({ id }: { id: string }) {
   return (
     <>
       {item ? (
-        <ResourceDetail key={item.revision} item={item} />
+        <ResourceDetail key={item.revision} item={item} account={account} />
       ) : (
         <Notice error text={t('Resource unavailable.')} />
       )}
@@ -222,12 +264,24 @@ export default function Resources() {
   const { t } = useLanguage();
   const { id } = useLocalSearchParams();
   const validId = resourceId(id);
+  const offline = useResourcesOffline();
+  const { session, recovery } = useSession();
+  if (offline && session && !recovery)
+    return (
+      <Screen title={t('Learning resources')}>
+        <OfflineReading account={session.user.id} />
+      </Screen>
+    );
   return (
     <Screen title={t('Learning resources')}>
       <Access member signInParams={{ next: 'resources', id: validId }}>
         {({ profile }) =>
           validId ? (
-            <Detail key={profile.id + validId} id={validId} />
+            <Detail
+              key={profile.id + validId}
+              id={validId}
+              account={profile.id}
+            />
           ) : id === undefined ? (
             <ResourceList key={profile.id} />
           ) : (

@@ -80,8 +80,28 @@ export function AccountLinks({
           <NavigationRow
             icon="book"
             title={t('Resources')}
-            subtitle={t('Planned feature')}
             onPress={() => go('/resources')}
+          />
+          <NavigationRow
+            icon="announcement"
+            title={t('Polls & surveys')}
+            onPress={() =>
+              go({ pathname: '/club-tools', params: { section: 'polls' } })
+            }
+          />
+          <NavigationRow
+            icon="book"
+            title={t('Committee tasks')}
+            onPress={() =>
+              go({ pathname: '/club-tools', params: { section: 'tasks' } })
+            }
+          />
+          <NavigationRow
+            icon="calendar"
+            title={t('Points & badges')}
+            onPress={() =>
+              go({ pathname: '/club-tools', params: { section: 'rewards' } })
+            }
           />
         </>
       )}
