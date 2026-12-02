@@ -60,3 +60,6 @@ The reference-based interface from `codex/ui-redesign` is now integrated into `c
 ### Website deployment
 
 The `codex/github-pages` branch adds a GitHub Pages build for the same Expo app and Supabase project. See the [Pages setup and cross-device verification guide](docs/GITHUB_PAGES.md).
+
+
+:)
