@@ -218,9 +218,9 @@ function Editor({ id, day }: { id?: string; day?: string }) {
       }
       groups={groups.data}
       done={(saved) => {
-        if (saved) router.replace('/events');
+        if (saved) router.dismissTo('/events');
         else if (router.canGoBack()) router.back();
-        else router.replace('/events');
+        else router.dismissTo('/events');
       }}
     />
   );

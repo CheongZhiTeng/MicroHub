@@ -166,9 +166,9 @@ function Editor() {
   return (
     <Compose
       audiences={audiences}
-      onPublished={() => router.replace('/announcements')}
+      onPublished={() => router.dismissTo('/announcements')}
       onCancel={() =>
-        router.canGoBack() ? router.back() : router.replace('/announcements')
+        router.canGoBack() ? router.back() : router.dismissTo('/announcements')
       }
     />
   );

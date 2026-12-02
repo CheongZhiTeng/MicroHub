@@ -73,7 +73,7 @@ export function AttendanceSession({
     <Button
       title={t('Back to attendance')}
       variant="ghost"
-      onPress={() => router.replace('/(tabs)/attendance')}
+      onPress={() => router.dismissTo('/(tabs)/attendance')}
     />
   );
   if (!s)

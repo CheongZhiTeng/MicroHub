@@ -1,5 +1,9 @@
 # Development progress
 
+## 网页收尾 · 2026-12-02
+
+分支 `feat/web-classroom-closeout`。签到区明确标明结束时间和个人状态，统计读取失败可单独重试。公告与活动优先显示标题、范围和时间，编辑后可返回已有列表。128 项项目测试通过。Pages 产物在桌面亮色、手机宽度深色完成 30 项视觉检查。独立本地 Supabase 与浏览器验证三人组活动、公告、组外学生隔离、公告故障重试与筛选恢复，以及作业、批改、签到和历史回执。没有新增迁移。项目方已报告上一批正式迁移完成，本环境无法连接正式站或托管数据库验证三方账号，线上业务验收待核对。
+
 ## 创建区与小组人数发布 · 2026-12-01
 
 网页已在 `main` 与 `codex/github-pages` 发布至 `4db46c5`。[GitHub Pages](https://github.com/CheongZhiTeng/MicroHub/actions/runs/46619324600) 已确认线上版本与 15 个静态页面入口。正式 Supabase 迁移获授权，Cloud 缺少 Supabase 管理连接，正式账本及 `202612010002_group_publication_reach.sql` 的应用情况待核实。

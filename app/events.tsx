@@ -11,7 +11,7 @@ import {
   Card,
   CreationActions,
   Body,
-  Heading,
+  SectionTitle,
   Field,
   Screen,
   Notice,
@@ -68,16 +68,24 @@ function Calendar({ teach }: { teach: boolean }) {
         <FetchState error={events.error} retry={events.refresh} />
       ) : (
         <>
-          {!events.data.length && <Body>{t('No events in this view.')}</Body>}
+          {!events.data.length && (
+            <Card>
+              <Body>{t('No events in this view.')}</Body>
+            </Card>
+          )}
           {events.data.slice(0, 20).map((e) => (
             <Card key={e.id}>
+              <SectionTitle icon="calendar">{e.title}</SectionTitle>
               <Badge label={e.group_name ?? t('Big class')} />
-              <Heading>{e.title}</Heading>
               {e.cancelled && <Notice text={t('Cancelled')} />}
               <Body>
                 {dueLabel(e.starts_at)} – {dueLabel(e.ends_at)}
               </Body>
-              {!!e.location && <Body>{e.location}</Body>}
+              {!!e.location && (
+                <Body>
+                  {t('Location')} · {e.location}
+                </Body>
+              )}
               {!!e.description && <Body>{e.description}</Body>}
               <EventAttendanceButton event={e} />
               {teach && !e.cancelled && (

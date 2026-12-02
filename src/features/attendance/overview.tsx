@@ -46,26 +46,31 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
   );
   return (
     <>
-      {teach && (
-        <CreationActions>
-          <Button
-            title={t('New attendance session')}
-            icon="attendance"
-            onPress={() => router.push('/attendance-new')}
-          />
-        </CreationActions>
+      <Card>
+        {teach && (
+          <CreationActions>
+            <Button
+              title={t('New attendance session')}
+              icon="attendance"
+              onPress={() => router.push('/attendance-new')}
+            />
+          </CreationActions>
+        )}
+        <Choices
+          items={[
+            ['now', t('Open now')],
+            ['past', t('Session history')],
+          ]}
+          value={history ? 'past' : 'now'}
+          onChange={(s) => {
+            setHistory(s === 'past');
+            setPage(0);
+          }}
+        />
+      </Card>
+      {history && !teach && stats.error && (
+        <FetchState error={stats.error} retry={stats.refresh} />
       )}
-      <Choices
-        items={[
-          ['now', t('Open now')],
-          ['past', t('Session history')],
-        ]}
-        value={history ? 'past' : 'now'}
-        onChange={(s) => {
-          setHistory(s === 'past');
-          setPage(0);
-        }}
-      />
       {history && !teach && stats.data && (
         <Card>
           <Heading>{t('My attendance rate')}</Heading>
@@ -99,12 +104,14 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
           {result.data.slice(0, 20).map((s) => (
             <Card key={s.id}>
               <Badge label={s.group_name ?? t('Big class')} />
+              {s.personal && <Badge label={t(markLabel(s.personal))} />}
               <NavigationRow
                 icon="attendance"
                 title={s.title}
                 subtitle={
-                  dueLabel(history ? s.opened : s.ends) +
-                  (s.personal ? ' · ' + t(markLabel(s.personal)) : '')
+                  t(history ? 'Check-in ended' : 'Check-in ends') +
+                  ' · ' +
+                  dueLabel(s.ends)
                 }
                 onPress={() =>
                   router.push({

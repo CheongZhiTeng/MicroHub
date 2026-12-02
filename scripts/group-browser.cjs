@@ -150,11 +150,25 @@ module.exports = async function groupBrowser({
     claims.find((r) => r.error).error.message,
     /current group first|Roster changed/,
   );
+  if (claims[0].error) {
+    const extra = await user('Group participant', 'member');
+    assert.ifError(
+      (
+        await a.rpc('group_change', {
+          p_action: 'assign',
+          p_group: first.id,
+          p_revision: first.revision,
+          p_person: extra.id,
+        })
+      ).error,
+    );
+  }
   const posts = origin + '/announcements/';
   const groupPost = 'Group practice ' + title;
   const clubPost = 'Club briefing ' + title;
   await login(tablet, teacher, posts);
   const publish = async (audience, heading) => {
+    await click(tablet, audience);
     await click(tablet, 'New announcement');
     await tablet.getByLabel('Title', { exact: true }).fill(heading);
     await tablet
@@ -167,12 +181,33 @@ module.exports = async function groupBrowser({
       .fill('Bring your notes to the meeting.');
     await click(tablet, 'Review announcement');
     await see(tablet, 'Publish this announcement to ' + audience + '?');
-    await tablet
-      .getByRole('button', {
-        name: new RegExp('^Publish to ' + audience + ' · [0-9]+'),
-      })
-      .click();
+    const send = tablet.getByRole('button', {
+      name:
+        audience === title
+          ? 'Publish to ' + title + ' · 3 people'
+          : new RegExp('^Publish to ' + audience + ' · [0-9]+'),
+    });
+    if (audience === title) {
+      await tablet.route(
+        '**/rpc/daily_announcement',
+        (route) =>
+          route.fulfill({
+            status: 503,
+            json: { message: 'Try publication again' },
+          }),
+        { times: 1 },
+      );
+      await send.click();
+      await see(tablet, 'Try publication again');
+    }
+    await send.click();
     await see(tablet, heading);
+    assert.equal(
+      await tablet
+        .getByRole('radio', { name: audience, exact: true })
+        .getAttribute('aria-checked'),
+      'true',
+    );
   };
   await publish(title, groupPost);
   await publish('Big class', clubPost);
@@ -187,25 +222,13 @@ module.exports = async function groupBrowser({
   await see(phone, groupPost);
   await see(phone, clubPost);
   const outside = await device(390);
-  await login(outside, await user('Outside student', 'member'), posts);
+  const outsider = await user('Outside student', 'member');
+  await login(outside, outsider, posts);
   await see(outside, clubPost);
   assert.equal(await outside.getByText(groupPost, { exact: true }).count(), 0);
   console.log(
     'Announcements passed: tablet publish, phone feed and home preview, and cross-group privacy.',
   );
-  await require('./homework-full-browser.cjs')({
-    user,
-    device,
-    login,
-    click,
-    see,
-    origin,
-    teacher,
-    student,
-    session,
-    group: first.id,
-    a,
-  });
   const eventsUrl = origin + '/events/';
   await login(tablet, teacher, origin + '/more/');
   await click(tablet, 'New event');
@@ -229,10 +252,24 @@ module.exports = async function groupBrowser({
   );
   await tablet
     .getByRole('button', {
-      name: new RegExp('^Publish to ' + title + ' · [0-9]+'),
+      name: 'Publish to ' + title + ' · 3 people',
+      exact: true,
     })
     .click();
   await see(tablet, eventTitle);
+  await login(outside, outsider, eventsUrl);
+  await outside.getByRole('button', { name: 'Refresh', exact: true }).waitFor();
+  const outsideEvents = await (
+    await session(outsider)
+  ).rpc('class_events_feed', {
+    p_scope: 'all',
+    p_after: null,
+    p_before: null,
+    p_page: 0,
+    p_preview: false,
+  });
+  assert.ifError(outsideEvents.error);
+  assert.ok(!outsideEvents.data.some((event) => event.title === eventTitle));
   await login(phone, student, eventsUrl);
   await click(phone, 'My group');
   await see(phone, eventTitle);
@@ -309,6 +346,19 @@ module.exports = async function groupBrowser({
   console.log(
     'Home month calendar and event editor passed: group event, location, navigation and unsaved form.',
   );
+  await require('./homework-full-browser.cjs')({
+    user,
+    device,
+    login,
+    click,
+    see,
+    origin,
+    teacher,
+    student,
+    session,
+    group: first.id,
+    a,
+  });
   if (process.env.DELETE_GROUP_URL) {
     await login(tablet, teacher, url);
     await tablet

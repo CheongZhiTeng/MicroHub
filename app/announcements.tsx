@@ -8,7 +8,7 @@ import {
   Button,
   Card,
   CreationActions,
-  Heading,
+  SectionTitle,
   Screen,
 } from '../src/components/ui';
 import { ClassScope } from '../src/features/class-scope';
@@ -44,29 +44,31 @@ function Feed() {
   const { items, groups, can_publish_club } = feed.data;
   return (
     <>
-      {(can_publish_club || groups.length > 0) && (
-        <CreationActions>
-          <Button
-            disabled={!creationScope}
-            title={t('New announcement')}
-            icon="announcement"
-            onPress={() =>
-              router.push({
-                pathname: '/announcement-editor',
-                params: { scope: creationScope },
-              })
-            }
-          />
-        </CreationActions>
-      )}
-      <ClassScope
-        value={scope}
-        change={(s) => {
-          setScope(s);
-          setPage(0);
-        }}
-        groups={groups}
-      />
+      <Card>
+        {(can_publish_club || groups.length > 0) && (
+          <CreationActions>
+            <Button
+              disabled={!creationScope}
+              title={t('New announcement')}
+              icon="announcement"
+              onPress={() =>
+                router.push({
+                  pathname: '/announcement-editor',
+                  params: { scope: creationScope },
+                })
+              }
+            />
+          </CreationActions>
+        )}
+        <ClassScope
+          value={scope}
+          change={(s) => {
+            setScope(s);
+            setPage(0);
+          }}
+          groups={groups}
+        />
+      </Card>
 
       {!items.length && (
         <Card>
@@ -75,10 +77,12 @@ function Feed() {
       )}
       {items.slice(0, announcementsPageSize).map((item) => (
         <Card key={item.id}>
+          <SectionTitle icon="announcement">{item.title}</SectionTitle>
           <Badge label={item.group_name ?? t('Big class')} />
-          <Heading>{item.title}</Heading>
+          <Body>
+            {t('Published')} · {dueLabel(item.published_at)}
+          </Body>
           <Body>{item.body}</Body>
-          <Body>{dueLabel(item.published_at)}</Body>
         </Card>
       ))}
       <Paging
