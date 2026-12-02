@@ -70,6 +70,15 @@ export default function SignIn() {
           }
         />
       );
+    if (next === 'resources' || next === 'resource-editor')
+      return (
+        <Redirect
+          href={{
+            pathname: next === 'resources' ? '/resources' : '/resource-editor',
+            params: validId(id) ? { id } : {},
+          }}
+        />
+      );
     if (next === 'notifications') return <Redirect href="/notifications" />;
     if (next === 'announcements') return <Redirect href="/announcements" />;
     if (next === 'announcement-editor')
