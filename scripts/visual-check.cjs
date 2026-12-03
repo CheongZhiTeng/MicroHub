@@ -6,6 +6,8 @@ const { createServer } = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { createFixture, clock, revision } = require('./ux-baseline-fixture.cjs');
+const { checkResource, checkHomework } = require('./ux-baseline-browser.cjs');
 const root = path.resolve(
   process.env.VISUAL_EXPORT_DIR || '/tmp/microhub-ui-web',
 );
@@ -15,8 +17,10 @@ const output = path.resolve(
 const pages = process.env.VISUAL_GITHUB_PAGES === '1';
 const legacyProfile = process.env.VISUAL_LEGACY_PROFILE === '1';
 const nameLabel = legacyProfile ? 'Full name' : 'English name';
-const basePath = pages ? '/MicroHub' : '';
-const origin = 'http://127.0.0.1:8091';
+const basePath = pages
+  ? (process.env.VISUAL_PAGES_BASE_PATH ?? '/MicroHub')
+  : '';
+let origin;
 fs.mkdirSync(output, { recursive: true });
 const server = createServer((req, res) => {
   const url = new URL(req.url, origin);
@@ -78,7 +82,10 @@ const profile = {
 const jwt = [
   'eyJhbGciOiJIUzI1NiJ9',
   Buffer.from(
-    JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600 }),
+    JSON.stringify({
+      sub: user.id,
+      exp: Math.floor(Date.parse(clock) / 1000) + 3600,
+    }),
   ).toString('base64url'),
   'visual-fixture',
 ].join('.');
@@ -91,19 +98,41 @@ const session = {
 };
 const errors = [];
 async function main() {
-  await new Promise((resolve) => server.listen(8091, '127.0.0.1', resolve));
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
-    args: ['--no-sandbox'],
-  });
-  let checks = 0;
+  const fixture = legacyProfile ? null : await createFixture();
+  let browser;
   try {
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    origin = 'http://127.0.0.1:' + server.address().port;
+    browser = await chromium.launch({
+      executablePath:
+        process.env.CHROMIUM_PATH === 'playwright'
+          ? undefined
+          : process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+      args: ['--no-sandbox'],
+    });
+    let checks = 0;
+    const evidence = {
+      baseline: revision,
+      chromium: browser.version(),
+      playwright: require('playwright/package.json').version,
+      clock,
+      timezone: 'Asia/Kuala_Lumpur',
+      basePath,
+      roles: fixture?.roles,
+      groupReach: fixture?.groupReach,
+      resourceDetails: [],
+      confirmationFocus: [],
+    };
     for (const size of [
       { name: 'phone', width: 390, height: 844 },
       { name: 'small-phone', width: 320, height: 740 },
-      { name: 'ipad', width: 820, height: 1180 },
+      { name: 'large-phone', width: 430, height: 740 },
+      { name: 'tablet', width: 768, height: 900 },
+      { name: 'ipad', width: 820, height: 900 },
+      { name: 'small-desktop', width: 1024, height: 900 },
       { name: 'desktop', width: 1280, height: 900 },
-      { name: 'wide', width: 1440, height: 1000 },
+      { name: 'wide', width: 1440, height: 900 },
+      { name: 'full-hd', width: 1920, height: 900 },
     ]) {
       if (process.env.VISUAL_SIZE && size.name !== process.env.VISUAL_SIZE)
         continue;
@@ -114,8 +143,23 @@ async function main() {
           colorScheme: scheme,
           viewport: size,
           deviceScaleFactor: 1,
+          timezoneId: evidence.timezone,
+          serviceWorkers: 'block',
+        });
+        await context.route('**/*', (route) => {
+          if (new URL(route.request().url()).origin === origin)
+            return route.continue();
+          return route.abort();
         });
         const page = await context.newPage();
+        await page.clock.install({ time: new Date(clock) });
+        const controls = {
+          inside: true,
+          failResource: false,
+          homework: false,
+          search: null,
+        };
+        let expectedResourceError = false;
         page.on('pageerror', (e) => {
           errors.push(e.message);
           console.error('PAGE', e.message);
@@ -131,6 +175,15 @@ async function main() {
             msg.text().includes('status of 404')
           )
             return;
+          if (
+            expectedResourceError &&
+            msg.location().url ===
+              'https://microhub-preview.supabase.co/rest/v1/rpc/resource_library' &&
+            msg.text().includes('status of 503')
+          ) {
+            expectedResourceError = false;
+            return;
+          }
           if (msg.type() === 'error') {
             errors.push(msg.text());
             console.error(msg.text());
@@ -141,7 +194,7 @@ async function main() {
         let largeRoster = null;
         let signups = 0;
         let saves = 0;
-        await page.route(
+        await context.route(
           'https://microhub-preview.supabase.co/**',
           async (route) => {
             const url = new URL(route.request().url());
@@ -156,7 +209,40 @@ async function main() {
               });
             }
 
-            if (url.pathname === '/auth/v1/token') body = session;
+            const name = url.pathname.split('/').at(-1);
+            if (fixture && name === 'resource_library') {
+              if (controls.failResource) {
+                controls.failResource = false;
+                expectedResourceError = true;
+                return route.fulfill({
+                  status: 503,
+                  json: { message: 'Baseline temporary resource failure' },
+                });
+              }
+              body = await fixture.library(
+                controls.inside,
+                route.request().postDataJSON(),
+              );
+            } else if (fixture && name === 'resource_download') {
+              body = await fixture.download(
+                controls.inside,
+                route.request().postDataJSON(),
+              );
+            } else if (
+              controls.homework &&
+              [
+                'hw_summary',
+                'daily_list',
+                'hw_detail',
+                'hw_save_draft',
+                'hw_submit',
+              ].includes(name)
+            ) {
+              const args = route.request().postDataJSON();
+              if (name === 'daily_list' && args.p_search && controls.search)
+                controls.search.push(args.p_search);
+              body = await fixture.homework(name, args);
+            } else if (url.pathname === '/auth/v1/token') body = session;
             else if (url.pathname === '/auth/v1/signup') {
               signups++;
               body = { user, session: null };
@@ -649,11 +735,41 @@ async function main() {
         await snapshot('settings');
         await click('Back to All Tools');
         await click('Resources');
-        await page
-          .getByText('Room for your next big idea', { exact: true })
-          .waitFor();
-        await snapshot('resources');
-        await click('Back to home');
+        if (fixture) {
+          const measure = size.name === 'phone' && scheme === 'light';
+          const detail = await checkResource({
+            page,
+            click,
+            snapshot,
+            controls,
+            measureFailures: measure,
+            goHome: () =>
+              size.width >= 1024
+                ? page
+                    .getByRole('link', { name: 'Go to Home', exact: true })
+                    .click()
+                : page.getByRole('tab', { name: /^Home\b/ }).click(),
+          });
+          evidence.resourceDetails.push({
+            width: size.width,
+            scheme,
+            ...detail,
+          });
+          if (measure)
+            evidence.homework = await checkHomework({
+              page,
+              click,
+              snapshot,
+              controls,
+              fixture,
+            });
+        } else {
+          await page
+            .getByText('Room for your next big idea', { exact: true })
+            .waitFor();
+          await snapshot('resources');
+          await click('Back to home');
+        }
         // Role variation is restricted to this browser's intercepted HTTP fixture.
         role = 'admin';
         if (size.width >= 1024) {
@@ -668,15 +784,30 @@ async function main() {
         await snapshot('administration');
         await click('Decline application');
         await page.getByText('Decline application?', { exact: true }).waitFor();
-        await page.waitForFunction(
-          () => document.activeElement?.textContent === 'Cancel',
-        );
         const confirmFocus = page
           .getByRole('button', { name: 'Confirm', exact: true })
           .and(page.locator(':focus'));
         const cancelFocus = page
           .getByRole('button', { name: 'Cancel', exact: true })
           .and(page.locator(':focus'));
+        // React Native Web can first focus the modal shell. Either way, Cancel
+        // must be the first actionable stop, and keyboard focus must stay in the dialog.
+        await settle();
+        const cancelInitiallyFocused = (await cancelFocus.count()) === 1;
+        if (!cancelInitiallyFocused) {
+          assert.equal(
+            await confirmFocus.count(),
+            0,
+            'confirm must never receive initial focus',
+          );
+          await page.keyboard.press('Tab');
+          await cancelFocus.waitFor();
+        }
+        evidence.confirmationFocus.push({
+          width: size.width,
+          scheme,
+          cancelInitiallyFocused,
+        });
         await page.keyboard.press('Tab');
         await confirmFocus.waitFor();
         await page.keyboard.press('Tab');
@@ -739,12 +870,21 @@ async function main() {
         console.log(`Checked ${size.name} ${scheme}`);
       }
     }
+    assert.ok(checks > 0, 'no viewport matched the provided filters');
     assert.deepEqual(errors, [], 'browser runtime errors');
+    if (fixture) {
+      evidence.screenChecks = checks;
+      fs.writeFileSync(
+        path.join(output, 'ux-baseline.json'),
+        JSON.stringify(evidence, null, 2) + '\n',
+      );
+    }
     console.log(
-      `Passed: ${checks} viewport/screen checks, animated press + live reduced motion, inline password eye, keyboard signup + code paste, registration validation + verification transition, profile save, member-only navigation, admin approval; no browser errors. HTTP responses are fixtures.`,
+      `Passed: ${checks} viewport/screen checks, animated press + live reduced motion, inline password eye, keyboard signup + code paste, registration validation + verification transition, profile save, member-only navigation, admin approval; no browser errors. Auth is synthetic and selected RPCs run against isolated PGlite.`,
     );
   } finally {
-    await browser.close();
+    await browser?.close();
+    await fixture?.close();
     server.close();
   }
 }

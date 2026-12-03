@@ -26,3 +26,29 @@ jobs:
           deno-version: v2.x
       - run: deno check --no-config --node-modules-dir=none supabase/functions/review-membership/index.ts supabase/functions/homework-files/index.ts supabase/functions/delete-group/index.ts supabase/functions/profile-avatar/index.ts
       - run: deno test --no-config supabase/functions/review-membership/handler.test.ts supabase/functions/homework-files/type.test.ts
+  browser-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://microhub-preview.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      PAGES_BASE_PATH: /MicroHub
+      VISUAL_GITHUB_PAGES: '1'
+      VISUAL_EXPORT_DIR: dist/baseline-pages
+      VISUAL_OUTPUT_DIR: dist/ux-baseline
+      CHROMIUM_PATH: playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:pages -- dist/baseline-pages
+      - run: node scripts/visual-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ux-baseline
+          path: dist/ux-baseline/

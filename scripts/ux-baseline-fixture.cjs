@@ -1,0 +1,177 @@
+// Disposable data and an explicit RPC bridge. Auth HTTP remains synthetic.
+const assert = require('node:assert/strict');
+const { Buffer } = require('node:buffer');
+
+const group = '10000000-0000-4000-8000-000000000001';
+const teacher = '10000000-0000-4000-8000-000000000004';
+const resource = '10000000-0000-4000-8000-000000000002';
+const assignment = '10000000-0000-4000-8000-000000000003';
+const resourceTitle = 'Falcons practice notes';
+const assignmentTitle = 'Vector practice';
+const answer = 'A vector has magnitude and direction.';
+const filename = 'falcons.txt';
+const file = Buffer.from('Falcons practice notes\n');
+const clock = '2030-10-01T04:00:00.000Z';
+const revision = 'ece88ae6d133099e7d7ab6cc9cebb5dafadae022';
+
+async function createFixture() {
+  const { homeworkBackend, admin, alice, bob, secondAdmin } =
+    await import('../tests/homework-backend.mjs');
+  const { db, as } = await homeworkBackend();
+  const value = async (actor, call, params = []) =>
+    (await as(actor, 'select ' + call + ' as value', params))[0].value;
+  const scopes = async (actor) =>
+    (await as(actor, 'select * from attendance_scopes()')).map(
+      ({ name, students }) => [name, Number(students)],
+    );
+  try {
+    await db.query(
+      "update platform_roles set role='super_admin' where user_id=$1",
+      [admin],
+    );
+    await db.query(
+      "insert into auth.users values($1,'sa000005@foonyewsa.edu.my',$2)",
+      [teacher, clock],
+    );
+    await db.query('insert into memberships(user_id) values($1)', [teacher]);
+    await db.query(
+      "update platform_roles set role='super_admin' where user_id=$1",
+      [teacher],
+    );
+    await db.query(
+      "insert into club_groups(id,name,state,teacher_id) values ($1,'Falcons','active',$2)",
+      [group, teacher],
+    );
+    await db.query(
+      'insert into group_students(group_id,user_id,leader) values ($1,$2,false),($1,$3,false)',
+      [group, alice, secondAdmin],
+    );
+    await value(
+      admin,
+      "resource_save($1,0,$2,$3,'Vector worksheet',null,$4,$5)",
+      [resource, group, resourceTitle, filename, file.toString('base64')],
+    );
+    await db.query('update learning_resources set updated_at=$1 where id=$2', [
+      clock,
+      resource,
+    ]);
+    await value(
+      admin,
+      "hw_save_assignment($1,0,$2,'Describe a vector.','2030-10-04T04:00:00Z',10,true,false,true,'selected',$3)",
+      [assignment, assignmentTitle, [alice]],
+    );
+    await value(admin, 'daily_publish($1,1,1)', [assignment]);
+    assert.equal(await value(admin, 'class_reach($1)', [group]), 3);
+
+    const roles = {};
+    roles.member = await scopes(alice);
+    await db.query('update group_students set leader=true where user_id=$1', [
+      alice,
+    ]);
+    roles.groupLeader = await scopes(alice);
+    await db.query('update group_students set leader=false where user_id=$1', [
+      alice,
+    ]);
+    roles.admin = await scopes(secondAdmin);
+    roles.teach = await scopes(admin);
+    for (const office of ['president', 'vice_president']) {
+      await db.query('update platform_roles set office=$1 where user_id=$2', [
+        office,
+        admin,
+      ]);
+      roles[office] = await scopes(admin);
+    }
+    await db.query('update platform_roles set office=null where user_id=$1', [
+      admin,
+    ]);
+    await db.query('delete from memberships where user_id=$1', [admin]);
+    roles.noMembership = await scopes(admin);
+    await db.query('insert into memberships(user_id) values($1)', [admin]);
+    await db.query("update profiles set status='suspended' where id=$1", [
+      admin,
+    ]);
+    roles.suspended = await scopes(admin);
+    await db.query("update profiles set status='active' where id=$1", [admin]);
+    assert.deepEqual(roles, {
+      member: [],
+      groupLeader: [],
+      admin: [],
+      teach: [['Big class', 3]],
+      president: [
+        ['Big class', 3],
+        ['Falcons', 2],
+      ],
+      vice_president: [
+        ['Big class', 3],
+        ['Falcons', 2],
+      ],
+      noMembership: [],
+      suspended: [],
+    });
+    return {
+      close: () => db.close(),
+      roles,
+      groupReach: 3,
+      library: (inside, body) =>
+        value(inside ? alice : bob, 'resource_library($1,$2,$3)', [
+          body.p_search,
+          body.p_page,
+          body.p_id,
+        ]),
+      download: (inside, body) =>
+        value(inside ? alice : bob, 'resource_download($1,$2)', [
+          body.p_id,
+          body.p_revision,
+        ]),
+      async homework(name, body) {
+        switch (name) {
+          case 'hw_summary':
+            return value(alice, 'hw_summary()');
+          case 'daily_list':
+            return value(alice, 'daily_list($1,$2,$3,$4,$5)', [
+              body.p_staff,
+              body.p_scope,
+              body.p_filter,
+              body.p_search,
+              body.p_page,
+            ]);
+          case 'hw_detail':
+            return value(alice, 'hw_detail($1)', [body.p_id]);
+          case 'hw_save_draft':
+            return value(alice, 'hw_save_draft($1,$2,$3,$4,$5)', [
+              body.p_id,
+              body.p_base,
+              body.p_revision,
+              body.p_body,
+              body.p_link,
+            ]);
+          case 'hw_submit':
+            return value(alice, 'hw_submit($1,$2,$3,$4)', [
+              body.p_id,
+              body.p_base,
+              body.p_revision,
+              body.p_request,
+            ]);
+          default:
+            throw Error('Unexpected homework RPC: ' + name);
+        }
+      },
+    };
+  } catch (error) {
+    await db.close();
+    throw error;
+  }
+}
+
+module.exports = {
+  createFixture,
+  resource,
+  resourceTitle,
+  file,
+  filename,
+  assignment,
+  assignmentTitle,
+  answer,
+  clock,
+  revision,
+};
