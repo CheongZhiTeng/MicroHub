@@ -1,3 +1,4 @@
+import { returnToSource } from '../src/navigation/history';
 import { useLanguage } from '../src/locales/provider';
 import { ThemePicker } from '../src/components/theme-picker';
 import { router } from 'expo-router';
@@ -7,7 +8,7 @@ export default function Settings() {
   const { t } = useLanguage();
   return (
     <Screen title={t('Settings')} subtitle={t('Your MicroHub experience.')}>
-      <Access>
+      <Access route="settings">
         {() => (
           <>
             <Card>
@@ -48,7 +49,7 @@ export default function Settings() {
       <Button
         title={t('Back to All Tools')}
         variant="secondary"
-        onPress={() => router.replace('/(tabs)/more')}
+        onPress={() => returnToSource('settings')}
       />
     </Screen>
   );

@@ -47,8 +47,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build:pages -- dist/baseline-pages
       - run: node scripts/visual-check.cjs
+      - run: npm run build:pages -- dist/root-pages
+        env:
+          PAGES_BASE_PATH: ''
+      - run: node scripts/visual-check.cjs
+        env:
+          VISUAL_EXPORT_DIR: dist/root-pages
+          VISUAL_OUTPUT_DIR: dist/ux-root
+          VISUAL_PAGES_BASE_PATH: ''
+          VISUAL_SIZE: phone
+          VISUAL_SCHEME: light
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ux-baseline
-          path: dist/ux-baseline/
+          path: |
+            dist/ux-baseline/
+            dist/ux-root/

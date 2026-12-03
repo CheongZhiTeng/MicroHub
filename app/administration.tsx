@@ -1,3 +1,4 @@
+import { returnToSource } from '../src/navigation/history';
 import {
   hasBilingualNames,
   profileName,
@@ -172,7 +173,7 @@ export default function Administration() {
       title={t('Administration')}
       subtitle={t('Membership applications')}
     >
-      <Access admin>
+      <Access route="administration">
         {(identity) => (
           <>
             {identity.role === 'super_admin' && (
@@ -186,9 +187,9 @@ export default function Administration() {
         )}
       </Access>
       <Button
-        title={t('Back to home')}
+        title={t('Back')}
         variant="secondary"
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource('administration')}
       />
     </Screen>
   );

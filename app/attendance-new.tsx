@@ -1,5 +1,6 @@
+import { returnToSource } from '../src/navigation/history';
 import { useCallback, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { uuid } from 'expo';
 import { Access } from '../src/features/access';
 import {
@@ -140,7 +141,7 @@ function Create({
       <Button
         title={t('Back to attendance')}
         variant="ghost"
-        onPress={() => router.replace('/(tabs)/attendance')}
+        onPress={() => returnToSource('attendance-new')}
       />
     </>
   );
@@ -169,7 +170,7 @@ function EventAttendance({ id }: { id: string }) {
       <Button
         title={t('Back to calendar')}
         variant="ghost"
-        onPress={() => router.replace('/events')}
+        onPress={() => returnToSource('attendance-new', '/events')}
       />
     </Card>
   );
@@ -184,7 +185,7 @@ export default function CreatePage() {
       : undefined;
   return (
     <Screen title={t(id ? 'Event check-in' : 'New attendance session')}>
-      <Access member signInParams={{ next: 'attendance-new', id: eventId }}>
+      <Access route="attendance-new">
         {(u) =>
           eventId ? (
             <EventAttendance key={u.profile.id + eventId} id={eventId} />

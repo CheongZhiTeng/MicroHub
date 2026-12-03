@@ -1,3 +1,4 @@
+import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { useReach, initialScope, publishLabel } from '../src/features/daily';
 import { useCallback, useState } from 'react';
 import { uuid } from 'expo';
@@ -219,24 +220,22 @@ function Editor({ id, day }: { id?: string; day?: string }) {
       groups={groups.data}
       done={(saved) => {
         if (saved) router.dismissTo('/events');
-        else if (router.canGoBack()) router.back();
-        else router.dismissTo('/events');
+        else returnToSource('event-editor');
       }}
     />
   );
 }
 export default function EventEditor() {
   const { t } = useLanguage();
-  const { id, mode, scope } = useLocalSearchParams<{
-    id?: string;
-    mode?: string;
-    scope?: string;
-  }>();
+  const raw = useLocalSearchParams();
+  const { id, mode } = useRouteParams('event-editor');
   return (
     <Screen title={t(id ? 'Edit event' : 'New event')}>
-      <Access member signInParams={{ next: 'event-editor', id, mode, scope }}>
+      <Access route="event-editor">
         {(user) =>
-          user.role === 'super_admin' ? (
+          raw.id !== undefined && !id ? (
+            <Notice error text={t('Event unavailable.')} />
+          ) : user.role === 'super_admin' ? (
             <Editor key={user.profile.id + (id ?? '')} id={id} day={mode} />
           ) : (
             <Notice error text={t('Active teach access required')} />

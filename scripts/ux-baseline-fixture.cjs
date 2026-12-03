@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const { Buffer } = require('node:buffer');
 
+const attendanceSession = '10000000-0000-4000-8000-000000000009';
 const group = '10000000-0000-4000-8000-000000000001';
 const teacher = '10000000-0000-4000-8000-000000000004';
 const resource = '10000000-0000-4000-8000-000000000002';
@@ -108,8 +109,23 @@ async function createFixture() {
       noMembership: [],
       suspended: [],
     });
+    await value(teacher, "attendance_open($1,$2,'Workshop',10,2)", [
+      attendanceSession,
+      group,
+    ]);
     return {
       close: () => db.close(),
+      navigationRead: (name, params) => {
+        if (name === 'group_workspace')
+          return value(alice, 'group_workspace()');
+        if (name === 'v2_board')
+          return value(alice, 'v2_board($1,$2)', [
+            params.p_section,
+            params.p_page,
+          ]);
+        if (name === 'attendance_panel')
+          return value(alice, 'attendance_panel($1)', [params.p_id]);
+      },
       roles,
       groupReach: 3,
       library: (inside, body) =>
@@ -165,6 +181,7 @@ async function createFixture() {
 
 module.exports = {
   createFixture,
+  attendanceSession,
   resource,
   resourceTitle,
   file,

@@ -1,3 +1,8 @@
+import {
+  returnToSource,
+  useRouteParams,
+  useUpdateListParams,
+} from '../src/navigation/history';
 import { EventAttendanceButton } from '../src/features/attendance/event-button';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -21,9 +26,12 @@ import { Paging, FetchState } from '../src/features/homework/controls';
 
 function Calendar({ teach }: { teach: boolean }) {
   const { t, dueLabel } = useLanguage();
-  const [scope, setScope] = useState('all'),
-    [day, setDay] = useState(''),
-    [page, setPage] = useState(0);
+  const params = useRouteParams('events');
+  const scope = params.scope ?? 'all';
+  const update = useUpdateListParams('events');
+  const page = Number(params.page ?? 0);
+  const [day, setDay] = useState(params.day ?? '');
+  const setPage = (value: number) => update({ page: String(value) });
   const events = useEvents(scope, day, page),
     groups = useHomework('hw_scopes');
   return (
@@ -44,10 +52,7 @@ function Calendar({ teach }: { teach: boolean }) {
         )}
         <ClassScope
           value={scope}
-          change={(s) => {
-            setScope(s);
-            setPage(0);
-          }}
+          change={(scope) => update({ scope, page: '0' })}
           groups={teach ? groups.data : []}
         />
 
@@ -114,15 +119,12 @@ export default function Events() {
   const { t } = useLanguage();
   return (
     <Screen title={t('Club events')}>
-      <Access member signInParams={{ next: 'events' }}>
+      <Access route="events">
         {(user) => (
           <Calendar key={user.profile.id} teach={user.role === 'super_admin'} />
         )}
       </Access>
-      <Button
-        title={t('Back to home')}
-        onPress={() => router.replace('/(tabs)')}
-      />
+      <Button title={t('Back')} onPress={() => returnToSource('events')} />
     </Screen>
   );
 }

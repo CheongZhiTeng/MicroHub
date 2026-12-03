@@ -1,4 +1,4 @@
-import { clubSection } from '../src/features/club/sections';
+import { signinDestination } from '../src/navigation/routes';
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
@@ -22,14 +22,7 @@ import {
 import { en } from '../src/locales/en';
 export default function SignIn() {
   const { t } = useLanguage();
-  const { next, id, mode, copy, scope, section } = useLocalSearchParams<{
-    next?: string;
-    section?: string;
-    id?: string;
-    mode?: string;
-    copy?: string;
-    scope?: string;
-  }>();
+  const params = useLocalSearchParams();
   const { session, recovery } = useSession();
   const passwordRef = useRef<InputHandle>(null);
   const [email, setEmail] = useState('');
@@ -39,104 +32,7 @@ export default function SignIn() {
   if (!configured) return <Redirect href="/" />;
   if (session) {
     if (recovery) return <Redirect href="/recover" />;
-    const validId = (value: unknown): value is string =>
-      typeof value === 'string' &&
-      /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
-    const context = scope === 'big' || validId(scope) ? { scope } : {};
-    if (next === 'attendance') return <Redirect href="/(tabs)/attendance" />;
-    if (next === 'attendance-new')
-      return (
-        <Redirect
-          href={{
-            pathname: '/attendance-new',
-            params: validId(id) ? { id } : {},
-          }}
-        />
-      );
-    if (next === 'attendance-session' && validId(id))
-      return (
-        <Redirect href={{ pathname: '/attendance-session', params: { id } }} />
-      );
-    if (next === 'club-admin')
-      return (
-        <Redirect
-          href={
-            section
-              ? {
-                  pathname: '/club-admin',
-                  params: { section: clubSection(section) },
-                }
-              : '/club-admin'
-          }
-        />
-      );
-    if (next === 'club-tools')
-      return (
-        <Redirect href={{ pathname: '/club-tools', params: { section } }} />
-      );
-    if (next === 'resources' || next === 'resource-editor')
-      return (
-        <Redirect
-          href={{
-            pathname: next === 'resources' ? '/resources' : '/resource-editor',
-            params: validId(id) ? { id } : {},
-          }}
-        />
-      );
-    if (next === 'notifications') return <Redirect href="/notifications" />;
-    if (next === 'announcements') return <Redirect href="/announcements" />;
-    if (next === 'announcement-editor')
-      return (
-        <Redirect
-          href={{ pathname: '/announcement-editor', params: context }}
-        />
-      );
-    if (next === 'event-editor')
-      return (
-        <Redirect
-          href={{
-            pathname: '/event-editor',
-            params: { ...context, ...(validId(id) ? { id, mode } : {}) },
-          }}
-        />
-      );
-    if (next === 'profile') return <Redirect href="/profile" />;
-    if (next === 'more') return <Redirect href="/more" />;
-    if (next === 'events') return <Redirect href="/events" />;
-    if (next === 'groups') return <Redirect href="/groups" />;
-    if (next === 'assignment-editor')
-      return (
-        <Redirect
-          href={{
-            pathname: '/assignment-editor',
-            params: {
-              ...context,
-              ...(validId(id) ? { id } : {}),
-              ...(validId(copy) ? { copy } : {}),
-            },
-          }}
-        />
-      );
-    if (next === 'assignment' && validId(id))
-      return (
-        <Redirect
-          href={{
-            pathname: '/assignment',
-            params: {
-              id,
-              mode:
-                mode === 'queue' || mode === 'receipt' || mode === 'manage'
-                  ? mode
-                  : 'mine',
-            },
-          }}
-        />
-      );
-    if (next === 'homework' || next === 'submissions')
-      return (
-        <Redirect href={next === 'homework' ? '/homework' : '/submissions'} />
-      );
-    return <Redirect href="/(tabs)" />;
+    return <Redirect href={signinDestination(params)} />;
   }
   const login = async () => {
     setError('');

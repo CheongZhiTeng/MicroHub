@@ -1,6 +1,10 @@
+import {
+  returnToSource,
+  useRouteParams,
+  useUpdateListParams,
+} from '../src/navigation/history';
 import { router } from 'expo-router';
 
-import { useState } from 'react';
 import {
   Badge,
   Body,
@@ -22,19 +26,19 @@ import { FetchState, Paging } from '../src/features/homework/controls';
 import { useLanguage } from '../src/locales/provider';
 
 function Feed() {
-  const [scope, setScope] = useState('all');
+  const params = useRouteParams('announcements');
+  const scope = params.scope ?? 'all';
   const { t, dueLabel } = useLanguage();
-  const [page, setPage] = useState(0);
+  const update = useUpdateListParams('announcements');
+  const page = Number(params.page ?? 0);
+  const setPage = (value: number) => update({ page: String(value) });
   const feed = useAnnouncements(page, false, scope);
   if (!feed.data)
     return (
       <>
         <ClassScope
           value={scope}
-          change={(s) => {
-            setScope(s);
-            setPage(0);
-          }}
+          change={(scope) => update({ scope, page: '0' })}
         />
         <FetchState error={feed.error} retry={feed.refresh} />
       </>
@@ -59,10 +63,7 @@ function Feed() {
         )}
         <ClassScope
           value={scope}
-          change={(s) => {
-            setScope(s);
-            setPage(0);
-          }}
+          change={(scope) => update({ scope, page: '0' })}
           groups={groups}
         />
       </Card>
@@ -101,13 +102,13 @@ export default function Announcements() {
   const { t } = useLanguage();
   return (
     <Screen title={t('Announcements')}>
-      <Access member signInParams={{ next: 'announcements' }}>
+      <Access route="announcements">
         {({ profile }) => <Feed key={profile.id} />}
       </Access>
       <Button
-        title={t('Back to home')}
+        title={t('Back')}
         variant="secondary"
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource('announcements')}
       />
     </Screen>
   );

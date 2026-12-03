@@ -1,3 +1,4 @@
+import { returnToSource } from '../src/navigation/history';
 import { useReach, initialScope, publishLabel } from '../src/features/daily';
 import { useLocalSearchParams, router } from 'expo-router';
 import { uuid } from 'expo';
@@ -167,18 +168,15 @@ function Editor() {
     <Compose
       audiences={audiences}
       onPublished={() => router.dismissTo('/announcements')}
-      onCancel={() =>
-        router.canGoBack() ? router.back() : router.dismissTo('/announcements')
-      }
+      onCancel={() => returnToSource('announcement-editor')}
     />
   );
 }
 export default function AnnouncementEditor() {
-  const { scope } = useLocalSearchParams<{ scope?: string }>();
   const { t } = useLanguage();
   return (
     <Screen title={t('New announcement')}>
-      <Access member signInParams={{ next: 'announcement-editor', scope }}>
+      <Access route="announcement-editor">
         {(user) => <Editor key={user.profile.id} />}
       </Access>
     </Screen>

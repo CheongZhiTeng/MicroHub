@@ -29,3 +29,5 @@ CI 的 `browser-baseline` 任务使用锁定版本的 Playwright，保留 `ux-ba
 页面和 HTTP 接口属于测试环境。认证 HTTP 使用合成响应。资源和被测作业 RPC 运行在从仓库迁移构建的 PGlite 中，调用时设置对应合成用户和 `authenticated` 角色。独立 Supabase 服务流程见 [作业验收](../../HOMEWORK_ACCEPTANCE.md)。
 
 阶段 1 的当前验收标准、性能口径和回退开关见[查询性能对照](PERFORMANCE_PLAN.md)，会话、权限变化和离线副本行为见[授权边界](SECURITY_REQUIREMENTS.md)。
+
+阶段 2 的工作区、历史和角色入口见 [信息架构](INFORMATION_ARCHITECTURE.md)、[路由与历史](NAVIGATION_SPEC.md) 和 [角色入口与权限](ROLE_EXPERIENCES.md)。

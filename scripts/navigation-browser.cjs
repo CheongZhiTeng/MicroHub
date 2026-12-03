@@ -1,0 +1,151 @@
+const assert = require('node:assert/strict');
+const { routes } = require('../src/navigation/routes.ts');
+const {
+  assignment,
+  attendanceSession,
+  resource,
+  resourceTitle,
+} = require('./ux-baseline-fixture.cjs');
+
+function urlPath(url) {
+  return url.pathname.replace(/\/$/, '') || '/';
+}
+
+function navigationBrowser({ page, origin, basePath, email }) {
+  const site = origin + basePath;
+  const expected = (path) => (basePath + path).replace(/\/$/, '') || '/';
+  const wait = (path) =>
+    page.waitForURL((url) => urlPath(url) === expected(path));
+  const heading = (name) => page.getByRole('heading', { name, exact: true });
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const link = (name) =>
+    page.getByTestId('screen-content').getByRole('link', { name, exact: true });
+  const protectedRoutes = Object.entries(routes).filter(
+    ([, entry]) => !['public', 'development'].includes(entry.access),
+  );
+  const objectParams = {
+    assignment: '?id=' + assignment + '&mode=receipt',
+    'attendance-session': '?id=' + attendanceSession,
+  };
+  async function open(path) {
+    // A standalone link begins in a fresh document, independent of the last
+    // in-app action or a queued browser-history update from that scenario.
+    await page.goto('about:blank');
+    const response = await page.goto(site + path);
+    assert.ok(response, 'Expected a document response for ' + path);
+    assert.equal(response.status(), 200, path);
+  }
+
+  async function signIn() {
+    await wait('/sign-in');
+    await page.getByLabel('School email', { exact: true }).fill(email);
+    await page.getByLabel('Password', { exact: true }).fill('Example123');
+    await button('Sign in').click();
+  }
+  async function openAndSignIn(path, expectedPath) {
+    await open(path);
+    await signIn();
+    await wait(expectedPath);
+  }
+
+  return {
+    async guest() {
+      for (const [path, title] of [
+        ['/', 'Welcome back'],
+        ['/sign-in/', 'Welcome back'],
+        ['/register/', 'Join your club'],
+        ['/recover/', 'Reset your password'],
+        ['/design-system/', 'Welcome back'],
+      ]) {
+        await open(path);
+        await heading(title).waitFor();
+      }
+      return protectedRoutes.length + 5;
+    },
+    async member() {
+      await openAndSignIn('/learning/', '/learning');
+      await heading('Learning').waitFor();
+      await link('Resources').click();
+      await button(resourceTitle).waitFor();
+      await button(resourceTitle).click();
+      await button('Download file').waitFor();
+      const detail = page.url();
+      assert.equal(new URL(detail).searchParams.get('id'), resource);
+      await button('Back to resources').click();
+      await button(resourceTitle).waitFor();
+      await wait('/resources');
+      await page.goForward();
+      await page.waitForURL(detail);
+      await button('Back to resources').click();
+      await button(resourceTitle).waitFor();
+      await page.goBack();
+      await wait('/learning');
+      await openAndSignIn('/resources/?id=' + resource, '/resources');
+      await button('Back to resources').click();
+      await page.waitForURL(
+        (url) =>
+          urlPath(url) === expected('/resources') &&
+          !url.searchParams.has('id'),
+      );
+
+      await openAndSignIn('/community/', '/community');
+      await heading('Community').waitFor();
+      await link('Calendar').click();
+      await heading('Calendar').waitFor();
+      await page.getByText('Club calendar', { exact: true }).first().waitFor();
+      await button('Back').click();
+      await wait('/community');
+      await openAndSignIn('/management/', '/management');
+      await page
+        .getByText('Administrator access is required.', { exact: true })
+        .waitFor();
+      await button('Back').click();
+      await wait('/');
+    },
+    async signedIn() {
+      for (const [id, { pathname }] of protectedRoutes) {
+        const identity = page.waitForResponse((response) => {
+          const url = new URL(response.url());
+          return (
+            url.pathname === '/rest/v1/profiles' &&
+            url.searchParams.has('id') &&
+            response.ok()
+          );
+        });
+        await open(pathname + '/' + (objectParams[id] ?? ''));
+        await page.waitForURL(
+          (url) =>
+            urlPath(url) === expected('/sign-in') &&
+            url.searchParams.get('next') === id,
+        );
+        await signIn();
+        await wait(pathname);
+        await identity;
+        await page.getByRole('heading').first().waitFor();
+      }
+      await openAndSignIn('/management/', '/management');
+      await link('Review membership applications').click();
+      await wait('/administration');
+      await button('Back').click();
+      await wait('/management');
+      return protectedRoutes.length;
+    },
+    async continuation() {
+      await open(
+        '/assignment/?id=' + assignment + '&mode=receipt&search=private',
+      );
+      await wait('/sign-in');
+      const login = new URL(page.url());
+      assert.equal(login.searchParams.get('next'), 'assignment');
+      assert.equal(login.searchParams.get('mode'), 'receipt');
+      assert.equal(login.searchParams.has('search'), false);
+      await signIn();
+      await wait('/assignment');
+      assert.equal(new URL(page.url()).searchParams.get('id'), assignment);
+      assert.equal(new URL(page.url()).searchParams.get('mode'), 'receipt');
+      await button('Back to assignments').click();
+      await wait('/homework');
+    },
+  };
+}
+module.exports = { navigationBrowser };

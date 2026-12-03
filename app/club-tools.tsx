@@ -1,4 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { returnToSource } from '../src/navigation/history';
+import { useLocalSearchParams } from 'expo-router';
 import {
   Badge,
   Body,
@@ -80,16 +81,20 @@ export default function ClubTools() {
   const Panel = panels[section];
   return (
     <Screen title={t(titles[section])}>
-      <Access
-        member={section !== 'privacy'}
-        signInParams={{ next: 'club-tools', section }}
-      >
+      <Access member={section !== 'privacy'} route="club-tools">
         {({ profile }) => <Panel key={profile.id + section} />}
       </Access>
       <Button
-        title={t('Back to All Tools')}
+        title={t('Back')}
         variant="secondary"
-        onPress={() => router.dismissTo('/(tabs)/more')}
+        onPress={() =>
+          returnToSource(
+            'club-tools',
+            section === 'privacy' || section === 'rewards'
+              ? '/settings'
+              : '/community',
+          )
+        }
       />
     </Screen>
   );

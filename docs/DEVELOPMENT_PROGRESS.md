@@ -1,5 +1,11 @@
 # Development progress
 
+## MicroHub V3 阶段 2 · 信息架构与历史 · 2026-12-03
+
+分支 `work`，基于阶段 1 提交 `35283ad`。集中登记 31 个静态入口，新增学习、社群、管理和日历，旧 URL 与管理分区继续可用。小组快捷链接带组范围，登录续接仅转交允许的定位参数。列表安全筛选和页码更新当前历史，打开对象使用新条目。无来源的资料直链返回资料列表。兼容索引可在构建时切回旧工具菜单。见[信息架构](implementation/ux-v3/INFORMATION_ARCHITECTURE.md)、[路由与历史](implementation/ux-v3/NAVIGATION_SPEC.md)、[角色入口与权限](implementation/ux-v3/ROLE_EXPERIENCES.md)。
+
+`npm run check` 通过 154 项测试及类型、Lint 和格式检查。Edge 类型检查和 7 项测试通过，Web、iOS、Android 导出成功。Chromium 在根路径和 `/MicroHub` 各通过 31 个直链及其中 26 个保护页的登录续接检查，也验证了资料详情的站内返回、浏览器前进后退和独立直链返回。两个手机浅色和一个桌面深色组合合计通过 50 项既有页面检查。浏览器使用合成账号和隔离 PGlite。生产尚未部署，本阶段无新增迁移。正式账号、原生返回键和真机无障碍仍需验收。下一步为阶段 3 的响应式壳层和布局。
+
 ## MicroHub V3 阶段 1 · 共享身份与查询 · 2026-12-03
 
 分支 `work`，基于阶段 0 提交 `16d64a8`。资源库和作业列表共用会话身份，合并重复请求，取消无人等待的请求，并按账号、权限和查询范围隔离结果。作业和成员搜索支持 300ms 防抖及回车提交。从具体组进入编辑器时沿用该组，未指定组时由发布者选择授权范围。离线资料重连后复核范围与版本。两个试点支持独立回退，见[性能对照](implementation/ux-v3/PERFORMANCE_PLAN.md)和[授权边界](implementation/ux-v3/SECURITY_REQUIREMENTS.md)。

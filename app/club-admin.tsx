@@ -1,5 +1,6 @@
+import { returnToSource } from '../src/navigation/history';
 import { clubSection } from '../src/features/club/sections';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Access } from '../src/features/access';
 import { ClubAdmin } from '../src/features/club/manage';
@@ -13,12 +14,12 @@ export default function AdminPage() {
     <Screen size="data" title={t('Club administration')}>
       <View style={{ alignSelf: 'flex-start' }}>
         <Button
-          title={t('Back to home')}
+          title={t('Back')}
           variant="secondary"
-          onPress={() => router.replace('/(tabs)')}
+          onPress={() => returnToSource('club-admin')}
         />
       </View>
-      <Access admin signInParams={{ next: 'club-admin', section: selected }}>
+      <Access route="club-admin">
         {(u) =>
           u.role === 'super_admin' ? (
             <ClubAdmin

@@ -1,12 +1,18 @@
 import { Fragment } from 'react';
 import { useLanguage } from '../locales/provider';
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Button, Loading, Notice } from '../components/ui';
 import { useIdentity, type Identity } from './identity';
 import { useSession } from './session';
+import { routes, signInHref, type RouteId } from '../navigation/routes';
+
+function SignInRedirect({ route }: { route?: RouteId }) {
+  const params = useLocalSearchParams();
+  return <Redirect href={signInHref(route, params)} />;
+}
 export function Access({
   children,
-  signInParams,
+  route,
   admin = false,
   member = false,
 }: {
@@ -14,14 +20,7 @@ export function Access({
     identity: Identity,
     refresh: () => Promise<void>,
   ) => React.ReactNode;
-  signInParams?: {
-    next: string;
-    section?: string;
-    id?: string;
-    mode?: string;
-    copy?: string;
-    scope?: string;
-  };
+  route?: RouteId;
   admin?: boolean;
   member?: boolean;
 }) {
@@ -29,16 +28,10 @@ export function Access({
   const { session, loading: sessionLoading, recovery } = useSession();
   const { identity, loading, error, reload } = useIdentity();
   if (sessionLoading) return <Loading />;
-  if (!session)
-    return (
-      <Redirect
-        href={
-          signInParams
-            ? { pathname: '/sign-in', params: signInParams }
-            : '/sign-in'
-        }
-      />
-    );
+  if (!session) return <SignInRedirect route={route} />;
+  const level = route && routes[route].access;
+  const requiresAdmin = admin || level === 'admin' || level === 'clubAdmin';
+  const requiresMember = member || level === 'member' || requiresAdmin;
   if (recovery) return <Redirect href="/recover" />;
   if (loading && !identity) return <Loading />;
   if (error)
@@ -57,9 +50,9 @@ export function Access({
         )}
       />
     );
-  if ((member || admin) && !identity.member)
+  if (requiresMember && !identity.member)
     return <Notice text={t('An approved club membership is required.')} />;
-  if (admin && identity.role === 'member')
+  if (requiresAdmin && identity.role === 'member')
     return <Notice error text={t('Administrator access is required.')} />;
   return (
     <Fragment

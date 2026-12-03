@@ -1,3 +1,8 @@
+import {
+  returnToSource,
+  useRouteParams,
+  useUpdateListParams,
+} from '../src/navigation/history';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform } from 'react-native';
@@ -40,7 +45,10 @@ function ResourceList() {
   const { t } = useLanguage();
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
+  const { page: pageParam } = useRouteParams('resources');
+  const update = useUpdateListParams('resources');
+  const page = Number(pageParam ?? 0);
+  const setPage = (value: number) => update({ page: String(value) });
   const library = useResources(search, page);
   function submit(value: string) {
     setSearch(value.trim());
@@ -259,11 +267,6 @@ function Detail({ id, account }: { id: string; account: string }) {
       ) : (
         <Notice error text={t('Resource unavailable.')} />
       )}
-      <Button
-        title={t('Back to resources')}
-        variant="secondary"
-        onPress={() => router.dismissTo('/resources')}
-      />
     </>
   );
 }
@@ -282,7 +285,7 @@ export default function Resources() {
     );
   return (
     <Screen title={t('Learning resources')}>
-      <Access member signInParams={{ next: 'resources', id: validId }}>
+      <Access route="resources">
         {({ profile }) =>
           validId ? (
             <Detail
@@ -297,6 +300,13 @@ export default function Resources() {
           )
         }
       </Access>
+      {id !== undefined && (
+        <Button
+          title={t('Back to resources')}
+          variant="secondary"
+          onPress={() => returnToSource('resources', '/resources')}
+        />
+      )}
     </Screen>
   );
 }

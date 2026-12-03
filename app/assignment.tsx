@@ -1,8 +1,9 @@
+import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { Discussion } from '../src/features/homework/discussion';
 import { useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useLanguage } from '../src/locales/provider';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import {
   Button,
   Body,
@@ -273,7 +274,7 @@ function Workspace({
 }
 export default function AssignmentRoute() {
   const { t } = useLanguage();
-  const { id, mode } = useLocalSearchParams<{ id?: string; mode?: string }>();
+  const { id, mode } = useRouteParams('assignment');
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   return (
     <Screen
@@ -285,7 +286,7 @@ export default function AssignmentRoute() {
           : t('Assignment details')
       }
     >
-      <Access member signInParams={{ next: 'assignment', id, mode }}>
+      <Access route="assignment">
         {(identity) =>
           id ? (
             <Workspace
@@ -307,9 +308,7 @@ export default function AssignmentRoute() {
       <Button
         title={t('Back to assignments')}
         variant="secondary"
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace('/homework')
-        }
+        onPress={() => returnToSource('assignment')}
       />
     </Screen>
   );

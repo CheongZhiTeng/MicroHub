@@ -275,7 +275,10 @@ module.exports = async function groupBrowser({
   await see(phone, eventTitle);
   await click(phone, 'Big class');
   await see(phone, 'No events in this view.');
-  await click(phone, 'Back to home');
+  await click(phone, 'Back');
+  await phone.waitForURL(new RegExp('/calendar/?$'));
+  await click(phone, 'Back');
+  await click(phone, 'Back');
   await see(phone, 'Club calendar');
   const eventDay = phone.getByRole('button', {
     name: new RegExp('^' + nowDay + ' · Has events'),

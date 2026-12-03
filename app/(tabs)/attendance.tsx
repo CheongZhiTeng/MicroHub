@@ -6,7 +6,7 @@ export default function AttendancePage() {
   const { t } = useLanguage();
   return (
     <Screen title={t('Attendance')}>
-      <Access member signInParams={{ next: 'attendance' }}>
+      <Access route="attendance">
         {(u) => (
           <AttendanceOverview
             key={u.profile.id}

@@ -156,6 +156,10 @@ async function checkResource({
     await outsider
       .getByRole('button', { name: 'Back to resources', exact: true })
       .click();
+    await outsider.waitForURL(
+      (url) =>
+        /\/resources\/?$/.test(url.pathname) && !url.searchParams.has('id'),
+    );
     await outsider
       .getByText('No resources on this page.', { exact: true })
       .waitFor();
@@ -189,6 +193,14 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
     name: assignmentTitle + ' · Submit homework',
     exact: true,
   });
+  const leaveAssignments = () =>
+    page
+      .getByTestId('screen-content')
+      .filter({
+        has: page.getByRole('heading', { name: 'Assignments', exact: true }),
+      })
+      .getByRole('button', { name: 'Back to home', exact: true })
+      .click();
   controls.homework = true;
   try {
     await click('Assignment workspace');
@@ -210,7 +222,7 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
     controls.search = null;
     assert.deepEqual(searchTerms, ['Vector']);
 
-    await click('Back to home');
+    await leaveAssignments();
     await title.waitFor();
     const started = performance.now();
     const home = page.url();
@@ -249,7 +261,7 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
     const scriptedElapsedMs = Math.round(performance.now() - started);
     await snapshot('homework-receipt');
     await click('Back to assignments');
-    await click('Back to home');
+    await leaveAssignments();
     return {
       homeToAssignment: { activations: 2, routeChanges: activationRoutes },
       submission: {

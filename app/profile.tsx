@@ -1,3 +1,4 @@
+import { returnToSource } from '../src/navigation/history';
 import { officeLabel } from '../src/features/identity';
 import { ProfilePhoto } from '../src/features/profile-photo';
 import { PositionLabels } from '../src/components/position-labels';
@@ -176,7 +177,7 @@ export default function Profile() {
       title={t('My profile')}
       subtitle={t('A familiar face in your school community.')}
     >
-      <Access signInParams={{ next: 'profile' }}>
+      <Access route="profile">
         {(identity, refresh) => (
           <ProfileForm
             key={
@@ -191,7 +192,7 @@ export default function Profile() {
       <Button
         title={t('Back to home')}
         variant="secondary"
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource('profile', '/')}
       />
     </Screen>
   );

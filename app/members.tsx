@@ -1,3 +1,4 @@
+import { returnToSource } from '../src/navigation/history';
 import { PositionLabels } from '../src/components/position-labels';
 import { memberPositions } from '../src/features/club/positions';
 import { officeLabel } from '../src/features/identity';
@@ -9,7 +10,6 @@ import {
 import { useLanguage } from '../src/locales/provider';
 import { View, useWindowDimensions } from 'react-native';
 import { memberSearchFilter } from '../src/lib/member-search';
-import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Body,
@@ -206,7 +206,7 @@ export default function Members() {
       title={t('Member directory')}
       subtitle={t('Your club community')}
     >
-      <Access member>
+      <Access route="members">
         {(identity) => (
           <Directory
             photos={identity.profile.avatar_id !== undefined}
@@ -215,9 +215,9 @@ export default function Members() {
         )}
       </Access>
       <Button
-        title={t('Back to home')}
+        title={t('Back')}
         variant="secondary"
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource('members')}
       />
     </Screen>
   );

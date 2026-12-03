@@ -11,6 +11,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) =>
     jest.requireActual('react').useEffect(cb, [cb]),
   Redirect: () => null,
+  Link: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView:
@@ -124,11 +125,10 @@ test('application action still invokes the existing RPC', async () => {
 });
 test('More shows admin navigation only to an active administrator', async () => {
   const view = await render(<More />);
-  expect(screen.queryByRole('button', { name: 'Administration' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
   identity({ ...member, role: 'admin' });
   await view.rerender(<More />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Administration' }));
-  expect(router.push).toHaveBeenCalledWith('/administration');
+  expect(screen.getByRole('link', { name: 'Administration' })).toBeTruthy();
 });
 test('planned resource screen is gated and clearly states availability', async () => {
   const view = await render(<PlannedModule name="resources" />);

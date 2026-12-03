@@ -1,13 +1,17 @@
-// Route names are also the Expo Router tab names.
-export const workNavigation = [
-  { name: 'index', href: '/', title: 'Home', icon: 'home' },
-  { name: 'homework', href: '/homework', title: 'Homework', icon: 'homework' },
-  {
-    name: 'attendance',
-    href: '/attendance',
-    title: 'Attendance',
-    icon: 'attendance',
-  },
-  { name: 'groups', href: '/groups', title: 'My group', icon: 'members' },
-  { name: 'more', href: '/more', title: 'All Tools', icon: 'more' },
-] as const;
+import { routes, type RouteId } from '../navigation/routes';
+
+// The current tab names remain active until the responsive shell is migrated.
+export const workNavigation = (
+  [
+    'home',
+    'homework',
+    'attendance',
+    'groups',
+    'more',
+  ] as const satisfies RouteId[]
+).map((id) => ({
+  name: id === 'home' ? 'index' : id,
+  href: routes[id].pathname,
+  title: routes[id].title,
+  icon: routes[id].icon,
+}));

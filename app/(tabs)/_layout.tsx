@@ -1,6 +1,11 @@
 import { useLanguage } from '../../src/locales/provider';
 import { MotionPressable } from '../../src/components/motion';
-import { Redirect, Tabs, usePathname } from 'expo-router';
+import {
+  Redirect,
+  Tabs,
+  usePathname,
+  useGlobalSearchParams,
+} from 'expo-router';
 import { Icon } from '../../src/components/icon';
 import { Loading, Screen } from '../../src/components/ui';
 import { useSession } from '../../src/features/session';
@@ -8,10 +13,12 @@ import { useTheme } from '../../src/theme/provider';
 import { useWindowDimensions } from 'react-native';
 import { workNavigation } from '../../src/components/work-navigation';
 import { useIdentity } from '../../src/features/identity';
+import { routeForPath, signInHref } from '../../src/navigation/routes';
 export default function TabsLayout() {
   const { t } = useLanguage();
   const { theme } = useTheme();
   const pathname = usePathname();
+  const params = useGlobalSearchParams();
   const { width } = useWindowDimensions();
   const { session, loading, recovery } = useSession();
   const { identity } = useIdentity();
@@ -22,24 +29,12 @@ export default function TabsLayout() {
         <Loading />
       </Screen>
     );
-  if (!session) {
-    const tab = pathname.split('/').filter(Boolean).at(-1);
-    return (
-      <Redirect
-        href={
-          tab === 'attendance' ||
-          tab === 'homework' ||
-          tab === 'groups' ||
-          tab === 'more'
-            ? { pathname: '/sign-in', params: { next: tab } }
-            : '/sign-in'
-        }
-      />
-    );
-  }
+  if (!session)
+    return <Redirect href={signInHref(routeForPath(pathname), params)} />;
   if (recovery) return <Redirect href="/recover" />;
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarButton: ({

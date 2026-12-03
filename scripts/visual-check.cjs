@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { createFixture, clock, revision } = require('./ux-baseline-fixture.cjs');
+const { navigationBrowser } = require('./navigation-browser.cjs');
 const { checkResource, checkHomework } = require('./ux-baseline-browser.cjs');
 const root = path.resolve(
   process.env.VISUAL_EXPORT_DIR || '/tmp/microhub-ui-web',
@@ -230,7 +231,16 @@ async function main() {
                 route.request().postDataJSON(),
               );
             } else if (
-              controls.homework &&
+              controls.navigation &&
+              ['attendance_panel', 'group_workspace', 'v2_board'].includes(name)
+            ) {
+              body = await fixture.navigationRead(
+                name,
+                route.request().postDataJSON() ?? {},
+              );
+            } else if (
+              (controls.homework ||
+                (controls.navigation && name === 'hw_detail')) &&
               [
                 'hw_summary',
                 'daily_list',
@@ -318,6 +328,10 @@ async function main() {
         );
         const click = (name) =>
           page.getByRole('button', { name, exact: true }).click();
+        const tool = (name) =>
+          page
+            .getByTestId('screen-content')
+            .getByRole('link', { name, exact: true });
         const settle = () =>
           page.waitForFunction(() => {
             const surfaces = Array.from(
@@ -357,6 +371,12 @@ async function main() {
           );
           checks++;
         };
+        const navigation =
+          pages && fixture && size.name === 'phone' && scheme === 'light'
+            ? navigationBrowser({ page, origin, basePath, email: user.email })
+            : null;
+        if (navigation)
+          evidence.navigation = { guest: await navigation.guest() };
         if (pages) {
           const recover = await page.goto(origin + basePath + '/recover');
           assert.equal(recover.status(), 200, 'recovery deep link resolves');
@@ -365,7 +385,11 @@ async function main() {
             .waitFor();
           const members = await page.goto(origin + basePath + '/members');
           assert.equal(members.status(), 200, 'protected deep link resolves');
-          await page.waitForURL(new RegExp(basePath + '/sign-in/?$'));
+          await page.waitForURL(
+            (url) =>
+              url.pathname === basePath + '/sign-in' &&
+              url.searchParams.get('next') === 'members',
+          );
         }
         const home = await page.goto(origin + basePath + '/');
         assert.equal(home.status(), 200, 'home document resolves');
@@ -672,7 +696,7 @@ async function main() {
         await click('Meet the members');
         await page.getByText('Alex Tan', { exact: true }).waitFor();
         await snapshot('members');
-        await click('Back to home');
+        await click('Back');
         await click('Assignment workspace');
         if (legacyProfile) {
           await page
@@ -689,6 +713,7 @@ async function main() {
         await page
           .getByRole('heading', { name: 'My submissions', exact: true })
           .waitFor();
+        await click('Back to assignments');
         await click('Back to home');
         for (const [button, heading] of [
           ['Attendance', 'Open now'],
@@ -714,7 +739,24 @@ async function main() {
               .first()
               .waitFor();
           await snapshot(button.toLowerCase().replaceAll(' ', '-'));
-          await click('Back to home');
+          const title =
+            {
+              'Club announcements': 'Announcements',
+              'Your club calendar': 'Club events',
+            }[button] ?? button;
+          await page
+            .getByTestId('screen-content')
+            .filter({
+              has: page.getByRole('heading', { name: title, exact: true }),
+            })
+            .getByRole('button', {
+              name:
+                title === 'Announcements' || title === 'Club events'
+                  ? 'Back'
+                  : 'Back to home',
+              exact: true,
+            })
+            .click();
         }
         // Native tab items are web links.
         if (size.width >= 1024) {
@@ -724,23 +766,16 @@ async function main() {
             .and(page.getByRole('link', { name: 'Go to All Tools' }))
             .click();
         } else await page.getByRole('tab', { name: /All Tools/ }).click();
-        await page
-          .getByRole('button', { name: 'Settings', exact: true })
-          .waitFor();
-        assert.equal(
-          await page
-            .getByRole('button', { name: 'Administration', exact: true })
-            .count(),
-          0,
-        );
+        await tool('Settings').waitFor();
+        assert.equal(await tool('Administration').count(), 0);
         await snapshot('more');
-        await click('Settings');
+        await tool('Settings').click();
         await page
           .getByText('Appearance & language', { exact: true })
           .waitFor();
         await snapshot('settings');
         await click('Back to All Tools');
-        await click('Resources');
+        await tool('Resources').click();
         if (fixture) {
           const measure = size.name === 'phone' && scheme === 'light';
           const detail = await checkResource({
@@ -777,6 +812,7 @@ async function main() {
           await snapshot('resources');
           await click('Back to home');
         }
+        await navigation?.member();
         // Role variation is restricted to this browser's intercepted HTTP fixture.
         role = 'admin';
         if (size.width >= 1024) {
@@ -786,7 +822,7 @@ async function main() {
             .and(page.getByRole('link', { name: 'Go to All Tools' }))
             .click();
         } else await page.getByRole('tab', { name: /All Tools/ }).click();
-        await click('Administration');
+        await tool('Administration').click();
         await page.getByText('Jamie Lee', { exact: true }).waitFor();
         await snapshot('administration');
         await click('Decline application');
@@ -872,6 +908,13 @@ async function main() {
             await click('Previous');
             await page.getByText(name(1), { exact: true }).waitFor();
           }
+        }
+        if (navigation) {
+          controls.navigation = true;
+          evidence.navigation.signedIn = await navigation.signedIn();
+          role = 'member';
+          await navigation.continuation();
+          evidence.navigation.continuation = true;
         }
         await context.close();
         console.log(`Checked ${size.name} ${scheme}`);

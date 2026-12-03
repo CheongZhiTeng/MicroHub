@@ -1,5 +1,13 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  Learning: '学习',
+  Community: '社群',
+  Management: '管理',
+  Calendar: '日历',
+  Back: '返回',
+  'Assignments in this group': '本组作业',
+  'Announcements in this group': '本组公告',
+  'Events in this group': '本组活动',
   'Polls & surveys': '投票与问卷',
   'Committee tasks': '委员会任务',
   'Points & badges': '积分与徽章',

@@ -1,11 +1,5 @@
-export const clubSections = [
-  'overview',
-  'members',
-  'invites',
-  'positions',
-  'club',
-  'audit',
-] as const;
+import { clubSections } from '../../navigation/routes';
+export { clubSections };
 export type ClubSection = (typeof clubSections)[number];
 
 export function clubSection(value: unknown): ClubSection {

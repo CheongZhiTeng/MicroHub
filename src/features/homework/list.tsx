@@ -1,10 +1,16 @@
+import {
+  returnToSource,
+  useUpdateListParams,
+  useRouteParams,
+} from '../../navigation/history';
+import { routeHref } from '../../navigation/routes';
 import { useSearch } from '../query/use-search';
 import { useLanguage } from '../../locales/provider';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useRoute } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { Access } from '../access';
 import { useListPositions } from './unsaved';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   Body,
   Button,
@@ -36,10 +42,7 @@ export function AssignmentListScreen({
         offset.current = event.nativeEvent.contentOffset.y;
       }}
     >
-      <Access
-        member
-        signInParams={submissions ? { next: 'submissions' } : undefined}
-      >
+      <Access route={submissions ? 'submissions' : 'homework'}>
         {(identity) => (
           <AssignmentList
             key={identity.profile.id + identity.role}
@@ -66,24 +69,33 @@ function AssignmentList({
   offset: React.RefObject<number>;
 }) {
   const { t, dueLabel } = useLanguage();
+  const route = submissions ? 'submissions' : 'homework';
+  const params = useRouteParams(route);
+  const update = useUpdateListParams(route);
   const scopes = useHomework('hw_scopes');
   const positions = useListPositions();
-  const key = [
-    identity.profile.id,
-    identity.role,
-    submissions ? 'history' : 'assignments',
-  ].join(':');
+  const routeKey = useRoute().key;
+  const mayManage =
+    !submissions &&
+    (identity.role !== 'member' || Boolean(scopes.data?.length));
+  const staff =
+    mayManage &&
+    (params.view ? params.view === 'staff' : identity.role !== 'member');
+  const filter =
+    params.filter ?? (submissions ? 'submitted' : staff ? 'all' : 'todo');
+  const page = Number(params.page ?? 0);
+  const scope = params.scope ?? 'all';
+  const key = JSON.stringify([routeKey, scope, staff]);
   const initial = positions?.get(key);
-  const [staff, setStaff] = useState(
-    initial?.staff ?? (!submissions && identity.role !== 'member'),
+
+  const setPage = useCallback(
+    (value: number) => {
+      update({ page: String(value) });
+    },
+    [update],
   );
-  const [filter, setFilter] = useState(
-    initial?.filter ?? (submissions ? 'submitted' : staff ? 'all' : 'todo'),
-  );
-  const [page, setPage] = useState(initial?.page ?? 0);
   const searchField = useSearch(initial?.search ?? '', setPage);
   const search = searchField.search;
-  const [scope, setScope] = useState(initial?.scope ?? 'all');
   const restore = useRef<number | undefined>(undefined);
   const frame = useRef<number | undefined>(undefined);
   const restoreScroll = useCallback(() => {
@@ -116,12 +128,11 @@ function AssignmentList({
     if (rows.data?.length) restoreScroll();
   }, [rows.data, restoreScroll]);
   // A refreshed page may lose its last to-do while the detail screen is open.
-  if (page > 0 && !rows.updating && !rows.error && rows.data?.length === 0)
-    setPage(page - 1);
-  const change = (filter: string) => {
-    setFilter(filter);
-    setPage(0);
-  };
+  useEffect(() => {
+    if (page > 0 && !rows.updating && !rows.error && rows.data?.length === 0)
+      setPage(page - 1);
+  }, [page, rows.updating, rows.error, rows.data, setPage]);
+  const change = (filter: string) => update({ filter, page: '0' });
   function next(row: NonNullable<typeof rows.data>[number]) {
     if (staff)
       return row.pending
@@ -156,8 +167,12 @@ function AssignmentList({
               ]}
               value={staff ? 'staff' : 'mine'}
               onChange={(value) => {
-                setStaff(value === 'staff');
-                change(value === 'staff' ? 'all' : 'todo');
+                const params = {
+                  view: value,
+                  filter: value === 'staff' ? 'all' : 'todo',
+                  page: '0',
+                };
+                router.push(routeHref(route, { scope, ...params }));
               }}
             />
           )}
@@ -178,8 +193,7 @@ function AssignmentList({
         <ClassScope
           value={scope}
           change={(s) => {
-            setScope(s);
-            setPage(0);
+            update({ scope: s, page: '0' });
           }}
           groups={identity.role === 'super_admin' ? scopes.data : []}
         />
@@ -272,14 +286,7 @@ function AssignmentList({
                     : '')
                 }
                 onPress={() => {
-                  positions?.set(key, {
-                    staff,
-                    filter,
-                    search,
-                    page,
-                    scope,
-                    offset: offset.current,
-                  });
+                  positions?.set(key, { search, offset: offset.current });
                   router.push({
                     pathname: '/assignment',
                     params: {
@@ -312,9 +319,9 @@ function AssignmentList({
         />
       )}
       <Button
-        title={t('Back to home')}
+        title={t(submissions ? 'Back to assignments' : 'Back to home')}
         variant="ghost"
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource(route)}
       />
     </>
   );

@@ -1,3 +1,4 @@
+import { returnToSource } from '../../navigation/history';
 import { useCallback, useState } from 'react';
 import { router } from 'expo-router';
 import { useLanguage } from '../../locales/provider';
@@ -136,7 +137,7 @@ export function AttendanceOverview({ teach }: { teach: boolean }) {
       <Button
         title={t('Back to home')}
         variant="ghost"
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource('attendance')}
       />
     </>
   );

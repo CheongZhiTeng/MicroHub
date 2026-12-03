@@ -1,3 +1,4 @@
+import { returnToSource } from '../src/navigation/history';
 import { router, useLocalSearchParams } from 'expo-router';
 import { uuid } from 'expo';
 import { useRef, useState } from 'react';
@@ -180,9 +181,7 @@ function Compose({
         title={t('Cancel')}
         variant="ghost"
         disabled={busy}
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.dismissTo('/resources')
-        }
+        onPress={() => returnToSource('resource-editor')}
       />
     </Card>
   );
@@ -210,7 +209,7 @@ function Editor({ id }: { id?: string }) {
         <Button
           title={t('Back to resources')}
           variant="secondary"
-          onPress={() => router.dismissTo('/resources')}
+          onPress={() => returnToSource('resource-editor')}
         />
       </Card>
     );
@@ -223,7 +222,7 @@ export default function ResourceEditor() {
   const validId = resourceId(id);
   return (
     <Screen title={t(id === undefined ? 'New resource' : 'Edit resource')}>
-      <Access member signInParams={{ next: 'resource-editor', id: validId }}>
+      <Access route="resource-editor">
         {({ profile }) =>
           id !== undefined && !validId ? (
             <Notice error text={t('Resource unavailable.')} />

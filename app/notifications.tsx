@@ -1,3 +1,4 @@
+import { returnToSource } from '../src/navigation/history';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { Access } from '../src/features/access';
@@ -91,12 +92,12 @@ export default function Notifications() {
   const { t } = useLanguage();
   return (
     <Screen title={t('Notifications')}>
-      <Access member signInParams={{ next: 'notifications' }}>
+      <Access route="notifications">
         {(user) => <Inbox key={user.profile.id} />}
       </Access>
       <Button
         title={t('Back to home')}
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource('notifications')}
       />
     </Screen>
   );

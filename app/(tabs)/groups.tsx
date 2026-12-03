@@ -1,3 +1,5 @@
+import { routeHref } from '../../src/navigation/routes';
+import { returnToSource } from '../../src/navigation/history';
 import { PositionLabels } from '../../src/components/position-labels';
 import { useRosterPositions } from '../../src/features/club/positions';
 import { ConfirmDialog } from '../../src/components/confirm-dialog';
@@ -14,6 +16,7 @@ import {
   CreationActions,
   Field,
   Heading,
+  NavigationRow,
   Loading,
   Notice,
   Screen,
@@ -303,6 +306,28 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
               {group && (
                 <Card>
                   <Heading>{group.name}</Heading>
+                  {group.state === 'active' && (
+                    <>
+                      <NavigationRow
+                        icon="homework"
+                        title={t('Assignments in this group')}
+                        href={routeHref('homework', {
+                          scope: group.id,
+                          view: 'mine',
+                        })}
+                      />
+                      <NavigationRow
+                        icon="announcement"
+                        title={t('Announcements in this group')}
+                        href={routeHref('announcements', { scope: group.id })}
+                      />
+                      <NavigationRow
+                        icon="calendar"
+                        title={t('Events in this group')}
+                        href={routeHref('events', { scope: group.id })}
+                      />
+                    </>
+                  )}
                   {group.state === 'active' &&
                     (root ||
                       group.roster.some((p) => p.id === user && p.leader)) && (
@@ -609,7 +634,7 @@ export default function Groups() {
   const { t } = useLanguage();
   return (
     <Screen size="workspace" title={t('My group')}>
-      <Access member signInParams={{ next: 'groups' }}>
+      <Access route="groups">
         {(identity) => (
           <GroupWorkspace
             key={identity.profile.id}
@@ -621,7 +646,7 @@ export default function Groups() {
       <Button
         title={t('Back to home')}
         variant="secondary"
-        onPress={() => router.replace('/(tabs)')}
+        onPress={() => returnToSource('groups')}
       />
     </Screen>
   );

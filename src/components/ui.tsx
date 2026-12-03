@@ -1,3 +1,4 @@
+import { Link, type Href } from 'expo-router';
 import { useLanguage } from '../locales/provider';
 import { passwordChecks } from '../lib/validation';
 import { client } from '../lib/supabase';
@@ -505,19 +506,21 @@ export function NavigationRow({
   icon,
   selected,
   onPress,
+  href,
 }: {
   title: string;
   subtitle?: string;
   action?: string;
   icon: IconName;
   selected?: boolean;
-  onPress: () => void;
+  onPress?: () => void;
+  href?: Href;
 }) {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
-  return (
+  const content = (
     <MotionPressable
-      accessibilityRole="button"
+      accessibilityRole={href ? 'link' : 'button'}
       accessibilityLabel={action ? title + ' · ' + action : title}
       aria-pressed={selected}
       accessibilityState={selected === undefined ? undefined : { selected }}
@@ -549,6 +552,13 @@ export function NavigationRow({
         color={theme.color.muted}
       />
     </MotionPressable>
+  );
+  return href ? (
+    <Link href={href} asChild push>
+      {content}
+    </Link>
+  ) : (
+    content
   );
 }
 export function Field({

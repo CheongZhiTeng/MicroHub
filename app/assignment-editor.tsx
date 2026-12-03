@@ -1,5 +1,6 @@
+import { useLocalSearchParams } from 'expo-router';
+import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { useLanguage } from '../src/locales/provider';
-import { useLocalSearchParams, router } from 'expo-router';
 import { Button, Notice, Screen } from '../src/components/ui';
 import { Access } from '../src/features/access';
 import { AssignmentEditor } from '../src/features/homework/editor';
@@ -27,11 +28,8 @@ function Existing({
 }
 export default function Editor() {
   const { t } = useLanguage();
-  const { id, copy, scope } = useLocalSearchParams<{
-    id?: string;
-    copy?: string;
-    scope?: string;
-  }>();
+  const raw = useLocalSearchParams();
+  const { id, copy, scope } = useRouteParams('assignment-editor');
   const source = id || copy;
   const scopes = useHomework('hw_scopes');
   return (
@@ -44,12 +42,11 @@ export default function Editor() {
             : t('Create assignment')
       }
     >
-      <Access
-        member
-        signInParams={{ next: 'assignment-editor', id, copy, scope }}
-      >
+      <Access route="assignment-editor">
         {(user) =>
-          !scopes.data && !scopes.error ? (
+          (raw.id !== undefined && !id) || (raw.copy !== undefined && !copy) ? (
+            <Notice text={t('This draft is unavailable for editing.')} />
+          ) : !scopes.data && !scopes.error ? (
             <FetchState retry={scopes.refresh} />
           ) : user.role === 'member' && !scopes.data?.length ? (
             <Notice text={t('Assignment staff access is required.')} />
@@ -74,9 +71,7 @@ export default function Editor() {
       <Button
         title={t('Back to assignments')}
         variant="ghost"
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace('/homework')
-        }
+        onPress={() => returnToSource('assignment-editor')}
       />
     </Screen>
   );

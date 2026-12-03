@@ -1,5 +1,5 @@
+import { returnToSource } from '../../navigation/history';
 import { useCallback, useEffect, useState } from 'react';
-import { router } from 'expo-router';
 import {
   Badge,
   Body,
@@ -73,7 +73,7 @@ export function AttendanceSession({
     <Button
       title={t('Back to attendance')}
       variant="ghost"
-      onPress={() => router.dismissTo('/(tabs)/attendance')}
+      onPress={() => returnToSource('attendance-session')}
     />
   );
   if (!s)
