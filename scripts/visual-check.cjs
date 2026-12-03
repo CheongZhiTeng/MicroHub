@@ -189,6 +189,7 @@ async function main() {
             console.error(msg.text());
           }
         });
+        let profileReads = 0;
         let role = 'member';
         let approved = false;
         let largeRoster = null;
@@ -260,6 +261,11 @@ async function main() {
               approved = true;
               body = null;
             } else if (url.pathname.endsWith('/profiles')) {
+              if (
+                url.searchParams.has('id') &&
+                route.request().method() === 'GET'
+              )
+                profileReads++;
               if (route.request().method() === 'PATCH') {
                 const update = route.request().postDataJSON();
                 assert.equal(Object.hasOwn(update, 'name_zh'), !legacyProfile);
@@ -743,6 +749,7 @@ async function main() {
             snapshot,
             controls,
             measureFailures: measure,
+            identityReads: () => profileReads,
             goHome: () =>
               size.width >= 1024
                 ? page

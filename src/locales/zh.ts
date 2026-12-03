@@ -609,6 +609,7 @@ export const zh: Readonly<Record<string, string>> = {
     '入会申请获批后即可查看学会内容。',
   'Session unavailable': '暂时无法登录',
   Retry: '重试',
+  'Updating…': '正在更新…',
   'Try again': '重试',
   Loading: '正在加载',
   'Please wait…': '请稍候…',

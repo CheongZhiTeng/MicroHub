@@ -90,6 +90,10 @@ function ResourceList() {
         />
       ) : (
         <>
+          {library.error && (
+            <FetchState error={library.error} retry={library.refresh} />
+          )}
+          {library.updating && <Body>{t('Updating…')}</Body>}
           {!library.data.items.length && (
             <Card>
               <Body>{t('No resources on this page.')}</Body>
@@ -181,6 +185,7 @@ function ResourceDetail({
                   throw Error('Resource unavailable.');
                 return {
                   id: latest.id,
+                  revision: latest.revision,
                   title: latest.title,
                   description: latest.description,
                   ...(latest.filename
@@ -246,6 +251,9 @@ function Detail({ id, account }: { id: string; account: string }) {
   const item = library.data.items[0];
   return (
     <>
+      {library.error && (
+        <FetchState error={library.error} retry={library.refresh} />
+      )}
       {item ? (
         <ResourceDetail key={item.revision} item={item} account={account} />
       ) : (

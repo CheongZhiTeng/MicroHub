@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { invalidate, checkWritePermission } from '../query/signals';
+import { useAssignmentQuery } from '../query/pilot';
 import { useFocusedQuery } from '../focused-query';
 import { client } from '../../lib/supabase';
 import { errorMessage } from '../../lib/validation';
@@ -198,8 +200,12 @@ export const homeworkUnavailable = 'Homework is not available yet.';
 export async function homework<K extends keyof Responses>(
   name: K,
   params: Params = {},
+  signal?: AbortSignal,
 ) {
-  const { data, error } = await client().rpc(name, params);
+  const request = client().rpc(name, params);
+  const { data, error, status } = await (signal
+    ? request.abortSignal(signal)
+    : request);
   if (error?.code === 'PGRST202' && name === 'daily_publish') {
     const preview = await client().rpc('hw_preview_count', {
       p_id: params.p_id,
@@ -212,19 +218,42 @@ export async function homework<K extends keyof Responses>(
       p_revision: params.p_revision,
     });
     if (failure) throw failure;
+    invalidate('assignments');
     return old as Responses[K];
   }
   if (error?.code === 'PGRST202' && name === 'daily_list') {
-    const { data: old, error: failure } = await client().rpc(
-      'class_homework_list',
-      params,
-    );
-    if (failure) throw failure;
+    const legacy = client().rpc('class_homework_list', params);
+    const {
+      data: old,
+      error: failure,
+      status: legacyStatus,
+    } = await (signal ? legacy.abortSignal(signal) : legacy);
+    if (failure) throw Object.assign(failure, { status: legacyStatus });
     return old as Responses[K];
   }
   if (error?.code === 'PGRST202' || error?.code === '42883')
     throw new Error(homeworkUnavailable);
-  if (error) throw error;
+  const changesList = [
+    'daily_publish',
+    'hw_publish',
+    'hw_submit',
+    'hw_review',
+    'hw_save_assignment',
+    'hw_save_draft',
+    'hw_release_saved',
+    'hw_save_scoped',
+    'hw_delete_draft',
+    'hw_schedule',
+    'hw_maintain',
+    'hw_exception',
+    'hw_add_recipients',
+    'hw_copy_assignment',
+  ].includes(name);
+  if (error) {
+    if (changesList) checkWritePermission(status, error.code);
+    throw Object.assign(error, { status });
+  }
+  if (changesList) invalidate('assignments');
   return data as Responses[K];
 }
 type ReadName =
@@ -246,9 +275,26 @@ type ReadName =
   | 'hw_roster'
   | 'hw_summary'
   | 'hw_candidates';
+export function useAssignmentList(params: Params) {
+  const key = JSON.stringify(params);
+  const load = useCallback(
+    (signal: AbortSignal) => homework('daily_list', JSON.parse(key), signal),
+    [key],
+  );
+  return useAssignmentQuery(
+    'assignments',
+    JSON.stringify([params.p_scope, params.p_staff, params.p_filter]),
+    key,
+    load,
+    true,
+  );
+}
 export function useHomework<K extends ReadName>(name: K, params: Params = {}) {
   const key = JSON.stringify(params);
-  const load = useCallback(() => homework(name, JSON.parse(key)), [name, key]);
+  const load = useCallback(
+    (signal: AbortSignal) => homework(name, JSON.parse(key), signal),
+    [name, key],
+  );
   return useFocusedQuery(load);
 }
 export function useHomeworkAction() {

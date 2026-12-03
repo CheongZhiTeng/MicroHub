@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useLanguage } from '../locales/provider';
 import { Redirect } from 'expo-router';
 import { Button, Loading, Notice } from '../components/ui';
@@ -47,7 +48,7 @@ export function Access({
         <Button title={t('Retry')} onPress={() => void reload()} />
       </>
     );
-  if (!identity || identity.profile.status === 'suspended')
+  if (!identity || identity.profile.status !== 'active')
     return (
       <Notice
         error
@@ -60,5 +61,16 @@ export function Access({
     return <Notice text={t('An approved club membership is required.')} />;
   if (admin && identity.role === 'member')
     return <Notice error text={t('Administrator access is required.')} />;
-  return <>{children(identity, reload)}</>;
+  return (
+    <Fragment
+      key={JSON.stringify([
+        identity.profile.id,
+        identity.role,
+        identity.office,
+        identity.member,
+      ])}
+    >
+      {children(identity, reload)}
+    </Fragment>
+  );
 }

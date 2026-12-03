@@ -67,6 +67,7 @@ beforeEach(() => {
   identity(member);
   jest.mocked(useSession).mockReturnValue({
     session: { user: { id: 'user' } } as never,
+    generation: 0,
     loading: false,
     error: null,
     recovery: false,

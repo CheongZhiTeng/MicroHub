@@ -1,3 +1,4 @@
+import { evictionForRead } from './resource-cache';
 import { useCallback } from 'react';
 import { Linking, Platform } from 'react-native';
 import * as Picker from 'expo-document-picker';
@@ -5,7 +6,8 @@ import { Directory, EncodingType, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { uuid } from 'expo';
 import { client } from '../lib/supabase';
-import { useFocusedQuery } from './focused-query';
+import { useResourceQuery } from './query/pilot';
+import { invalidate, checkWritePermission } from './query/signals';
 
 export type Resource = {
   id: string;
@@ -30,24 +32,38 @@ export async function loadResourceLibrary(
   search: string,
   page: number,
   id?: string,
+  signal?: AbortSignal,
 ) {
-  const { data, error } = await client().rpc('resource_library', {
+  const evict = evictionForRead(id);
+  const query = client().rpc('resource_library', {
     p_search: search,
     p_page: page,
     p_id: id ?? null,
   });
+  const { data, error, status } = await (signal
+    ? query.abortSignal(signal)
+    : query);
   if (error?.code === 'PGRST202' || error?.code === '42883')
     throw Error('Learning resources are awaiting a database update.');
-  if (error) throw error;
-  return data as Library;
+  if (status === 401 || status === 403 || error?.code === '42501') evict();
+  if (error) throw Object.assign(error, { status });
+  const library = data as Library;
+  if (id && (!library.items[0] || library.items[0].group_id !== null)) evict();
+  return library;
 }
 
 export function useResources(search = '', page = 0, id?: string) {
   const load = useCallback(
-    () => loadResourceLibrary(search, page, id),
+    (signal: AbortSignal) => loadResourceLibrary(search, page, id, signal),
     [search, page, id],
   );
-  return useFocusedQuery(load);
+  return useResourceQuery(
+    'resources',
+    id ?? 'list',
+    JSON.stringify([search, page]),
+    load,
+    !id,
+  );
 }
 
 export function safeResourceUrl(value: string) {
@@ -125,7 +141,7 @@ export async function saveResource(
   url: string | null,
   file?: ResourceFile,
 ) {
-  const { error } = await client().rpc('resource_save', {
+  const { error, status } = await client().rpc('resource_save', {
     p_id: id,
     p_revision: revision,
     p_group: group === 'big' ? null : group,
@@ -135,15 +151,23 @@ export async function saveResource(
     p_filename: file?.name ?? null,
     p_file: file?.base64 ?? null,
   });
-  if (error) throw error;
+  if (error) {
+    checkWritePermission(status, error.code);
+    throw error;
+  }
+  invalidate('resources');
 }
 
 export async function withdrawResource(item: Resource) {
-  const { error } = await client().rpc('resource_withdraw', {
+  const { error, status } = await client().rpc('resource_withdraw', {
     p_id: item.id,
     p_revision: item.revision,
   });
-  if (error) throw error;
+  if (error) {
+    checkWritePermission(status, error.code);
+    throw error;
+  }
+  invalidate('resources');
 }
 
 export async function openResource(item: Resource) {
@@ -175,10 +199,18 @@ export async function openResource(item: Resource) {
 }
 
 export async function readResourceFile(item: Resource) {
-  const { data, error } = await client().rpc('resource_download', {
+  const evict = evictionForRead(item.id);
+  const { data, error, status } = await client().rpc('resource_download', {
     p_id: item.id,
     p_revision: item.revision,
   });
+  if (
+    status === 401 ||
+    status === 403 ||
+    error?.code === '42501' ||
+    (!error && !data)
+  )
+    evict();
   if (error) throw error;
   if (typeof data?.base64 !== 'string' || typeof data?.filename !== 'string')
     throw Error('Resource unavailable.');

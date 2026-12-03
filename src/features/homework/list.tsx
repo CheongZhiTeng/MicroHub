@@ -1,4 +1,4 @@
-import { useCreationScope } from '../daily';
+import { useSearch } from '../query/use-search';
 import { useLanguage } from '../../locales/provider';
 import { router, useFocusEffect } from 'expo-router';
 import { ScrollView, View } from 'react-native';
@@ -15,7 +15,7 @@ import {
   Screen,
 } from '../../components/ui';
 import { type Identity } from '../identity';
-import { useHomework, pageSize } from './api';
+import { useHomework, useAssignmentList, pageSize } from './api';
 import { ClassScope } from '../class-scope';
 import { Choices, FetchState, Paging } from './controls';
 
@@ -80,8 +80,9 @@ function AssignmentList({
   const [filter, setFilter] = useState(
     initial?.filter ?? (submissions ? 'submitted' : staff ? 'all' : 'todo'),
   );
-  const [search, setSearch] = useState(initial?.search ?? '');
   const [page, setPage] = useState(initial?.page ?? 0);
+  const searchField = useSearch(initial?.search ?? '', setPage);
+  const search = searchField.search;
   const [scope, setScope] = useState(initial?.scope ?? 'all');
   const restore = useRef<number | undefined>(undefined);
   const frame = useRef<number | undefined>(undefined);
@@ -104,8 +105,7 @@ function AssignmentList({
       };
     }, [key, positions]),
   );
-  const creationScope = useCreationScope(scope);
-  const rows = useHomework('daily_list', {
+  const rows = useAssignmentList({
     p_scope: scope,
     p_staff: staff,
     p_filter: filter,
@@ -116,7 +116,8 @@ function AssignmentList({
     if (rows.data?.length) restoreScroll();
   }, [rows.data, restoreScroll]);
   // A refreshed page may lose its last to-do while the detail screen is open.
-  if (page > 0 && rows.data?.length === 0) setPage(page - 1);
+  if (page > 0 && !rows.updating && !rows.error && rows.data?.length === 0)
+    setPage(page - 1);
   const change = (filter: string) => {
     setFilter(filter);
     setPage(0);
@@ -163,13 +164,12 @@ function AssignmentList({
         {staff && (
           <CreationActions>
             <Button
-              disabled={!creationScope}
               title={t('Create assignment')}
               icon="homework"
               onPress={() =>
                 router.push({
                   pathname: '/assignment-editor',
-                  params: { scope: creationScope },
+                  params: { scope },
                 })
               }
             />
@@ -185,12 +185,10 @@ function AssignmentList({
         />
         <Field
           label={t('Search assignments')}
-          value={search}
+          value={searchField.input}
           maxLength={160}
-          onChangeText={(v) => {
-            setSearch(v);
-            setPage(0);
-          }}
+          onSubmitEditing={searchField.submit}
+          onChangeText={searchField.change}
         />
         <Choices
           items={
@@ -228,6 +226,8 @@ function AssignmentList({
         <FetchState error={rows.error} retry={rows.refresh} />
       ) : (
         <View onLayout={restoreScroll} style={{ gap: 16 }}>
+          {rows.error && <FetchState error={rows.error} retry={rows.refresh} />}
+          {rows.updating && <Body>{t('Updating…')}</Body>}
           {rows.data.length === 0 && (
             <Card>
               <Body>

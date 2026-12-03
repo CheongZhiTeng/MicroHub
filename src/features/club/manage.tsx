@@ -1,3 +1,5 @@
+import { useSearch } from '../query/use-search';
+import { invalidate, checkWritePermission } from '../query/signals';
 import { clubSection, clubSections, type ClubSection } from './sections';
 import { PositionLabels } from '../../components/position-labels';
 import { MotionPressable } from '../../components/motion';
@@ -95,10 +97,18 @@ export async function clubRpc<T>(
   name: string,
   params: Record<string, unknown> = {},
 ) {
-  const { data, error } = await client().rpc(name, params);
+  const { data, error, status } = await client().rpc(name, params);
+  if (
+    error &&
+    !['club_admin_panel', 'club_positions'].includes(name) &&
+    /change|save|issue|revoke|set_|update/.test(name)
+  )
+    checkWritePermission(status, error.code);
   if (error?.code === 'PGRST202')
     throw Error('Club administration needs a database update.');
   if (error) throw error;
+  if (['club_member_change', 'club_set_member_positions'].includes(name))
+    invalidate('authorization');
   return data as T;
 }
 function usePanel<T>(
@@ -207,8 +217,7 @@ function Overview({ open }: { open: (key: string) => void }) {
 }
 function MemberList({ initial }: { initial: string }) {
   const { t, language } = useLanguage();
-  const [search, setSearch] = useState(''),
-    [filter, setFilter] = useState(initial),
+  const [filter, setFilter] = useState(initial),
     [group, setGroup] = useState(''),
     [page, setPage] = useState(0);
   const [person, setPerson] = useState<Person | null>(null),
@@ -216,7 +225,14 @@ function MemberList({ initial }: { initial: string }) {
     [value, setValue] = useState(''),
     [reason, setReason] = useState('');
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
-  const q = usePanel<Person[]>('members', search, filter, group, page),
+  const memberSearch = useSearch('', setPage);
+  const q = usePanel<Person[]>(
+      'members',
+      memberSearch.search,
+      filter,
+      group,
+      page,
+    ),
     positions = usePositions(),
     act = useHomeworkAction();
   const groups = usePanel<{ id: string; name: string }[]>('groups');
@@ -237,11 +253,9 @@ function MemberList({ initial }: { initial: string }) {
     <>
       <Field
         label={t('Search members')}
-        value={search}
-        onChangeText={(v) => {
-          setSearch(v);
-          setPage(0);
-        }}
+        value={memberSearch.input}
+        onSubmitEditing={memberSearch.submit}
+        onChangeText={memberSearch.change}
       />
       <Choices
         items={['', 'eligible', ...identities, 'suspended', 'inactive'].map(
@@ -872,20 +886,24 @@ function AuditValue({ label, value }: { label: string; value: unknown }) {
 }
 function History() {
   const { t } = useLanguage(),
-    [search, setSearch] = useState(''),
     [filter, setFilter] = useState(''),
     [day, setText] = useState(''),
     [page, setPage] = useState(0);
-  const q = usePanel<Audit[]>('audit', search, filter, day, page);
+  const operatorSearch = useSearch('', setPage);
+  const q = usePanel<Audit[]>(
+    'audit',
+    operatorSearch.search,
+    filter,
+    day,
+    page,
+  );
   return (
     <>
       <Field
         label={t('Operator name or student ID')}
-        value={search}
-        onChangeText={(v) => {
-          setSearch(v);
-          setPage(0);
-        }}
+        value={operatorSearch.input}
+        onSubmitEditing={operatorSearch.submit}
+        onChangeText={operatorSearch.change}
       />
       <Field
         label={t('Action type')}

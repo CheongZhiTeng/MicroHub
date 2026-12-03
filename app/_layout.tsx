@@ -1,3 +1,4 @@
+import { IdentityProvider } from '../src/features/identity';
 import { LanguageProvider } from '../src/locales/provider';
 import { HomeworkDraftProvider } from '../src/features/homework/unsaved';
 import { MotionProvider, useReducedMotion } from '../src/components/motion';
@@ -31,9 +32,11 @@ export default function Layout() {
         <LanguageProvider>
           <MotionProvider>
             <SessionProvider>
-              <HomeworkDraftProvider>
-                <Navigation />
-              </HomeworkDraftProvider>
+              <IdentityProvider>
+                <HomeworkDraftProvider>
+                  <Navigation />
+                </HomeworkDraftProvider>
+              </IdentityProvider>
             </SessionProvider>
           </MotionProvider>
         </LanguageProvider>

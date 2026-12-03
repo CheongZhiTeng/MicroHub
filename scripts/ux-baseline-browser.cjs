@@ -16,6 +16,7 @@ async function checkResource({
   snapshot,
   controls,
   measureFailures,
+  identityReads,
   goHome,
 }) {
   const button = (name) => page.getByRole('button', { name, exact: true });
@@ -24,6 +25,7 @@ async function checkResource({
   assert.equal(await button('New resource').count(), 0);
   await snapshot('resources');
 
+  const beforeDetail = identityReads();
   const openedAt = performance.now();
   await click(resourceTitle);
   const download = button('Download file');
@@ -39,7 +41,13 @@ async function checkResource({
     layout.downloadTop >= 0 && layout.downloadBottom <= layout.viewportHeight,
   );
   assert.equal(await button('Edit resource').count(), 0);
+  const extraIdentityReads = identityReads() - beforeDetail;
+  assert.ok(
+    extraIdentityReads <= 1,
+    'opening a detail may revalidate identity once',
+  );
   const detail = {
+    extraIdentityReads,
     ...layout,
     activationToDownloadMs: Math.round(performance.now() - openedAt),
   };
@@ -66,12 +74,22 @@ async function checkResource({
   await click('Search');
   await text('No resources on this page.').waitFor();
 
-  controls.failResource = true;
   await search.fill('Falcons');
   await click('Search');
+  await button(resourceTitle).waitFor();
+  controls.failResource = true;
+  await search.fill('practice');
+  await click('Search');
   await text('Baseline temporary resource failure').waitFor();
-  assert.equal(await button(resourceTitle).count(), 0);
+  assert.equal(
+    await button(resourceTitle).count(),
+    1,
+    'authorized row remains readable during retry',
+  );
   await click('Try again');
+  await text('Baseline temporary resource failure').waitFor({
+    state: 'hidden',
+  });
   await button(resourceTitle).waitFor();
   await click(resourceTitle);
   await download.waitFor();
@@ -79,7 +97,24 @@ async function checkResource({
   assert.equal(savedUrl.searchParams.get('id'), resource);
   await page.goBack();
   await button(resourceTitle).waitFor();
-  assert.equal(await search.inputValue(), 'Falcons');
+  assert.equal(await search.inputValue(), 'practice');
+
+  // Same session, new server-side group placement. Previously successful pages
+  // must not be resurrected by revisiting a cached search after refresh.
+  controls.inside = false;
+  await click('Refresh');
+  await text('No resources on this page.').filter({ visible: true }).waitFor();
+  const movedSearch = page.waitForResponse(
+    (res) =>
+      res.url().endsWith('/rpc/resource_library') &&
+      res.request().postDataJSON()?.p_search === 'Falcons',
+  );
+  await search.fill('Falcons');
+  await click('Search');
+  const movedResponse = await movedSearch;
+  assert.deepEqual((await movedResponse.json()).items, []);
+  await text('No resources on this page.').filter({ visible: true }).waitFor();
+  assert.equal(await button(resourceTitle).count(), 0);
 
   const outsider = await page.context().newPage();
   controls.inside = false;
@@ -144,6 +179,7 @@ async function checkResource({
     retry: true,
     backRestoredSearch: true,
     outsiderDenied: true,
+    groupRemovalVerified: true,
   };
 }
 
@@ -172,14 +208,7 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
     await row.waitFor();
     const searchTerms = controls.search;
     controls.search = null;
-    assert.deepEqual(searchTerms, [
-      'V',
-      'Ve',
-      'Vec',
-      'Vect',
-      'Vecto',
-      'Vector',
-    ]);
+    assert.deepEqual(searchTerms, ['Vector']);
 
     await click('Back to home');
     await title.waitFor();

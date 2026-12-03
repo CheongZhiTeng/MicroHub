@@ -15,6 +15,7 @@ import { errorMessage } from '../lib/validation';
 
 type SessionState = {
   session: Session | null;
+  generation: number;
   loading: boolean;
   error: string | null;
   recovery: boolean;
@@ -27,7 +28,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(Boolean(supabase));
   const [error, setError] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(false);
+  const [generation, setGeneration] = useState(0);
   const version = useRef(0);
+  const account = useRef<string | undefined>(undefined);
   const retry = useCallback(() => {
     if (!supabase) {
       setLoading(false);
@@ -41,7 +44,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
       .then(({ data, error }) => {
         if (current !== version.current) return;
         if (error) throw error;
-        resetResourceCache(data.session?.user.id);
+        account.current = data.session?.user.id;
+        resetResourceCache(account.current);
         setSession(data.session);
         setLoading(false);
       })
@@ -58,7 +62,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, next) => {
       version.current++;
-      resetResourceCache(next?.user.id);
+      if (
+        account.current !== next?.user.id ||
+        event === 'SIGNED_OUT' ||
+        event === 'PASSWORD_RECOVERY' ||
+        event === 'USER_UPDATED'
+      )
+        setGeneration((n) => n + 1);
+      account.current = next?.user.id;
+      resetResourceCache(account.current);
       setSession(next);
       setLoading(false);
       setError(null);
@@ -83,7 +95,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
   }, [retry]);
   return (
     <Context.Provider
-      value={{ session, loading, error, recovery, setRecovery, retry }}
+      value={{
+        session,
+        generation,
+        loading,
+        error,
+        recovery,
+        setRecovery,
+        retry,
+      }}
     >
       {children}
     </Context.Provider>

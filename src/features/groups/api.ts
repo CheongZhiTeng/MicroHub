@@ -1,3 +1,4 @@
+import { invalidate, checkWritePermission } from '../query/signals';
 import { client } from '../../lib/supabase';
 import type { ProfileNames } from '../../lib/profile-name';
 
@@ -58,8 +59,10 @@ export async function loadGroups() {
   return data as Workspace;
 }
 export async function changeGroup(args: Change) {
-  const { data, error } = await client().rpc('group_change', args);
+  const { data, error, status } = await client().rpc('group_change', args);
+  if (error) checkWritePermission(status, error.code);
   if (error) throw error;
+  invalidate('authorization');
   return data as string;
 }
 
@@ -79,5 +82,6 @@ export async function deleteGroup(
         : null;
     throw Error(result?.message ?? 'Could not confirm group deletion.');
   }
+  invalidate('authorization');
   return group;
 }
