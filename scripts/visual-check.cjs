@@ -155,6 +155,8 @@ async function main() {
             return route.continue();
           return route.abort();
         });
+        // Keep the fixture offline when an attendance page subscribes.
+        await context.routeWebSocket('**/realtime/v1/websocket*', () => {});
         const page = await context.newPage();
         await page.clock.install({ time: new Date(clock) });
         const controls = {
@@ -248,6 +250,22 @@ async function main() {
               body = await fixture.teacherRpc(
                 name,
                 route.request().postDataJSON() ?? {},
+              );
+            } else if (
+              controls.community &&
+              [
+                'announcement_feed',
+                'class_announcements',
+                'class_events_feed',
+                'attendance_list',
+                'attendance_check',
+                'v2_respond',
+              ].includes(name)
+            ) {
+              body = await fixture.communityRead(
+                name,
+                route.request().postDataJSON() ?? {},
+                controls.inside,
               );
             } else if (
               (controls.navigation || name === 'v2_board') &&
@@ -634,18 +652,21 @@ async function main() {
         await code.blur();
         await snapshot('verification');
         await click('Back to sign in');
-        await page
-          .getByLabel('School email', { exact: true })
-          .filter({ visible: true })
-          .fill(user.email);
-        await page
-          .getByLabel('Password', { exact: true })
-          .filter({ visible: true })
-          .fill('Example123');
-        await click('Sign in');
-        await page
-          .getByText('Welcome back, Alex Tan!', { exact: true })
-          .waitFor();
+        const signInFixture = async () => {
+          await page
+            .getByLabel('School email', { exact: true })
+            .filter({ visible: true })
+            .fill(user.email);
+          await page
+            .getByLabel('Password', { exact: true })
+            .filter({ visible: true })
+            .fill('Example123');
+          await click('Sign in');
+          await page
+            .getByText('Welcome back, Alex Tan!', { exact: true })
+            .waitFor();
+        };
+        await signInFixture();
         await page
           .getByRole('button', { name: 'Meet the members', exact: true })
           .waitFor();
@@ -891,6 +912,8 @@ async function main() {
         await navigation?.member();
         // Role variation is restricted to this browser's intercepted HTTP fixture.
         role = 'admin';
+        await page.goto(origin + basePath + '/');
+        await signInFixture();
         await openTools();
         await page
           .getByRole('link', { name: 'Go to Management', exact: true })
@@ -995,6 +1018,12 @@ async function main() {
           evidence.navigation.authorAndGrader =
             await navigation.authorAndGrader(fixture);
           controls.teacher = false;
+          controls.community = true;
+          role = 'member';
+          evidence.navigation.community = await navigation.community(
+            controls,
+            fixture,
+          );
         }
         await context.close();
         console.log(`Checked ${size.name} ${scheme}`);

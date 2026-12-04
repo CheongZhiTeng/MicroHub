@@ -1,3 +1,4 @@
+import { findFeedItem, matchingFeedPage } from '../community-pages';
 import { useCallback, useRef } from 'react';
 import { uuid } from 'expo';
 import { client } from '../../lib/supabase';
@@ -62,21 +63,51 @@ type Board<T> = {
 export async function toolRpc<T = void>(
   name: string,
   parameters: Record<string, unknown>,
+  signal?: AbortSignal,
 ): Promise<T> {
-  const { data, error } = await client().rpc(name, parameters);
+  const query = client().rpc(name, parameters);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
   if (error?.code === 'PGRST202' || error?.code === '42883')
     throw Error('Club tools are awaiting a database update.');
   if (error) throw error;
   return data as T;
 }
-export function useToolBoard<S extends ToolSection>(section: S, page = 0) {
+export function useToolBoard<S extends ToolSection>(
+  section: S,
+  page = 0,
+  matches?: (item: BoardItems[S]) => boolean,
+  target?: string,
+) {
   const load = useCallback(
-    () =>
-      toolRpc<Board<BoardItems[S]>>('v2_board', {
-        p_section: section,
-        p_page: page,
-      }),
-    [section, page],
+    async (signal: AbortSignal) => {
+      const read = (p_page: number) =>
+        toolRpc<Board<BoardItems[S]>>(
+          'v2_board',
+          { p_section: section, p_page },
+          signal,
+        );
+      if (!matches && !target) return read(page);
+      const first = await read(0);
+      const items = (p: number) =>
+        p === 0
+          ? Promise.resolve(first.items)
+          : read(p).then((board) => board.items);
+      if (target) {
+        const item = await findFeedItem(
+          target,
+          items as (
+            page: number,
+          ) => Promise<(BoardItems[S] & { id: string })[]>,
+          signal,
+        );
+        return { ...first, items: item ? [item] : [] };
+      }
+      return {
+        ...first,
+        items: await matchingFeedPage(page, items, matches!, signal),
+      };
+    },
+    [section, page, matches, target],
   );
   return useFocusedQuery(load);
 }

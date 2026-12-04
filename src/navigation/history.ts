@@ -24,8 +24,13 @@ export function useUpdateListParams(id: RouteId) {
     setParams: (params: ReturnType<typeof safeParams>) => void;
   }>();
   return useCallback(
-    (params: Record<string, string>) =>
-      navigation.setParams(safeParams(id, params)),
+    (params: Record<string, string | undefined>) => {
+      const next = safeParams(id, params);
+      for (const [key, value] of Object.entries(params))
+        if (value === undefined && Object.hasOwn(routes[id].params, key))
+          next[key] = undefined;
+      navigation.setParams(next);
+    },
     [id, navigation],
   );
 }

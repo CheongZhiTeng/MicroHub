@@ -1,3 +1,4 @@
+import { findFeedItem } from './community-pages';
 import { useCallback } from 'react';
 import { client } from '../lib/supabase';
 import { useFocusedQuery } from './focused-query';
@@ -20,22 +21,46 @@ type AnnouncementFeed = {
   can_publish_club: boolean;
 };
 
+async function readAnnouncements(
+  page: number,
+  preview: boolean,
+  scope: string,
+  signal: AbortSignal,
+) {
+  const { data, error } = await client()
+    .rpc(scope === 'all' ? 'announcement_feed' : 'class_announcements', {
+      ...(scope === 'all' ? {} : { p_scope: scope }),
+      p_page: page,
+      p_preview: preview,
+    })
+    .abortSignal(signal);
+  if (error?.code === 'PGRST202' || error?.code === '42883')
+    throw Error(announcementsUnavailable);
+  if (error) throw error;
+  return data as AnnouncementFeed;
+}
 export function useAnnouncements(page = 0, preview = false, scope = 'all') {
-  const load = useCallback(async () => {
-    const { data, error } = await client().rpc(
-      scope === 'all' ? 'announcement_feed' : 'class_announcements',
-      {
-        ...(scope === 'all' ? {} : { p_scope: scope }),
-        p_page: page,
-        p_preview: preview,
-      },
-    );
-    if (error?.code === 'PGRST202' || error?.code === '42883')
-      throw Error(announcementsUnavailable);
-    if (error) throw error;
-    return data as AnnouncementFeed;
-  }, [page, preview, scope]);
-  return useFocusedQuery(load);
+  return useFocusedQuery(
+    useCallback(
+      (signal: AbortSignal) => readAnnouncements(page, preview, scope, signal),
+      [page, preview, scope],
+    ),
+  );
+}
+
+export function useAnnouncement(id: string, scope: string) {
+  return useFocusedQuery(
+    useCallback(
+      (signal: AbortSignal) =>
+        findFeedItem(
+          id,
+          async (page) =>
+            (await readAnnouncements(page, false, scope, signal)).items,
+          signal,
+        ),
+      [id, scope],
+    ),
+  );
 }
 
 export async function publishAnnouncement(

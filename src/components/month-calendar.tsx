@@ -1,3 +1,4 @@
+import { Choices } from '../features/homework/controls';
 import { EventAttendanceButton } from '../features/attendance/event-button';
 import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
@@ -116,7 +117,21 @@ function CalendarEventBlock({ event }: { event: ClassEvent }) {
     </View>
   );
 }
-export function MonthCalendar({ scope }: { scope: string }) {
+export function MonthCalendar({
+  scope,
+  standalone = false,
+  activeDay,
+  activeView,
+  selectDay,
+  selectView,
+}: {
+  scope: string;
+  standalone?: boolean;
+  activeDay?: string;
+  activeView?: string;
+  selectDay?: (value: string) => void;
+  selectView?: (value: string) => void;
+}) {
   const { t, language, dueLabel } = useLanguage();
   const { theme } = useTheme();
   const [today, setToday] = useState(malaysianToday);
@@ -124,12 +139,21 @@ export function MonthCalendar({ scope }: { scope: string }) {
     const tick = setInterval(() => setToday(malaysianToday()), 60000);
     return () => clearInterval(tick);
   }, []);
-  const [selected, setSelected] = useState(today);
+  const [localDay, setLocalDay] = useState(today);
+  const selected = activeDay ?? localDay;
+  const setSelected = selectDay ?? setLocalDay;
+  const view = standalone ? (activeView ?? 'month') : 'month';
   const day = new Date(selected + 'T00:00:00Z');
   const monthStart = (delta: number) =>
     Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + delta, 1);
-  const start = monthStart(0),
-    end = monthStart(1);
+  const selectedMs = day.getTime();
+  const weekStart = selectedMs - ((day.getUTCDay() + 6) % 7) * dayMs;
+  const start =
+    view === 'month' ? monthStart(0) : view === 'week' ? weekStart : selectedMs;
+  const end =
+    view === 'month'
+      ? monthStart(1)
+      : start + (view === 'week' ? 7 : 1) * dayMs;
   const after = new Date(start - offset).toISOString();
   const before = new Date(end - offset).toISOString();
   const deadlines = useFocusedQuery(
@@ -170,6 +194,17 @@ export function MonthCalendar({ scope }: { scope: string }) {
   return (
     <Card>
       <SectionTitle icon="calendar">{t('Club calendar')}</SectionTitle>
+      {standalone && (
+        <Choices
+          items={[
+            ['month', t('Month')],
+            ['week', t('Week')],
+            ['agenda', t('Agenda')],
+          ]}
+          value={view}
+          onChange={(value) => selectView?.(value)}
+        />
+      )}
       <View
         style={{
           flexDirection: 'row',
@@ -179,9 +214,23 @@ export function MonthCalendar({ scope }: { scope: string }) {
       >
         <Button
           title="‹"
-          accessibilityLabel={t('Previous month')}
+          accessibilityLabel={t(
+            view === 'month'
+              ? 'Previous month'
+              : view === 'week'
+                ? 'Previous week'
+                : 'Previous day',
+          )}
           variant="ghost"
-          onPress={() => setSelected(stamp(monthStart(-1)))}
+          onPress={() =>
+            setSelected(
+              stamp(
+                view === 'month'
+                  ? monthStart(-1)
+                  : selectedMs - (view === 'week' ? 7 : 1) * dayMs,
+              ),
+            )
+          }
         />
         <Body>
           {day.toLocaleDateString(locale, {
@@ -192,92 +241,114 @@ export function MonthCalendar({ scope }: { scope: string }) {
         </Body>
         <Button
           title="›"
-          accessibilityLabel={t('Next month')}
+          accessibilityLabel={t(
+            view === 'month'
+              ? 'Next month'
+              : view === 'week'
+                ? 'Next week'
+                : 'Next day',
+          )}
           variant="ghost"
-          onPress={() => setSelected(stamp(end))}
+          onPress={() =>
+            setSelected(
+              stamp(
+                view === 'month'
+                  ? end
+                  : selectedMs + (view === 'week' ? 7 : 1) * dayMs,
+              ),
+            )
+          }
         />
       </View>
-      <View style={{ flexDirection: 'row' }}>
-        {Array.from({ length: 7 }, (_, i) => (
-          <Text
-            key={i}
-            style={{ flex: 1, textAlign: 'center', color: theme.color.muted }}
-          >
-            {new Date(first + i * dayMs).toLocaleDateString(locale, {
-              weekday: 'short',
-              timeZone: 'UTC',
-            })}
-          </Text>
-        ))}
-      </View>
-      {Array.from({ length: weeks }, (_, week) => (
-        <View key={week} style={{ flexDirection: 'row' }}>
-          {Array.from({ length: 7 }, (_, i) => {
-            const ms = first + (7 * week + i) * dayMs,
-              key = stamp(ms),
-              active = key === selected,
-              marked = onDay(ms).some((e) => !e.cancelled),
-              due = dueOn(ms).length > 0;
-            if (ms < start || ms >= end)
-              return <View key={key} style={{ flex: 1 }} />;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={[
-                  key,
-                  marked && t('Has events'),
-                  due && t('Homework due'),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                onPress={() => setSelected(key)}
+      {view !== 'agenda' && (
+        <>
+          <View style={{ flexDirection: 'row' }}>
+            {Array.from({ length: 7 }, (_, i) => (
+              <Text
+                key={i}
                 style={{
                   flex: 1,
-                  minHeight: 44,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 10,
-                  backgroundColor: active
-                    ? theme.color.selected
-                    : 'transparent',
-                  borderWidth: 1,
-                  borderColor:
-                    key === today ? theme.color.primary : 'transparent',
+                  textAlign: 'center',
+                  color: theme.color.muted,
                 }}
               >
-                <Text
-                  style={{
-                    color: theme.color.text,
-                    fontWeight: active ? '700' : '400',
-                  }}
-                >
-                  {new Date(ms).getUTCDate()}
-                </Text>
-                <View style={{ flexDirection: 'row', gap: 3, height: 4 }}>
-                  {marked && (
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: theme.color.primary },
-                      ]}
-                    />
-                  )}
-                  {due && (
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: theme.color.violet },
-                      ]}
-                    />
-                  )}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+                {new Date(first + i * dayMs).toLocaleDateString(locale, {
+                  weekday: 'short',
+                  timeZone: 'UTC',
+                })}
+              </Text>
+            ))}
+          </View>
+          {Array.from({ length: weeks }, (_, week) => (
+            <View key={week} style={{ flexDirection: 'row' }}>
+              {Array.from({ length: 7 }, (_, i) => {
+                const ms = first + (7 * week + i) * dayMs,
+                  key = stamp(ms),
+                  active = key === selected,
+                  marked = onDay(ms).some((e) => !e.cancelled),
+                  due = dueOn(ms).length > 0;
+                if (ms < start || ms >= end)
+                  return <View key={key} style={{ flex: 1 }} />;
+                return (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={[
+                      key,
+                      marked && t('Has events'),
+                      due && t('Homework due'),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    onPress={() => setSelected(key)}
+                    style={{
+                      flex: 1,
+                      minHeight: 44,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 10,
+                      backgroundColor: active
+                        ? theme.color.selected
+                        : 'transparent',
+                      borderWidth: 1,
+                      borderColor:
+                        key === today ? theme.color.primary : 'transparent',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: theme.color.text,
+                        fontWeight: active ? '700' : '400',
+                      }}
+                    >
+                      {new Date(ms).getUTCDate()}
+                    </Text>
+                    <View style={{ flexDirection: 'row', gap: 3, height: 4 }}>
+                      {marked && (
+                        <View
+                          style={[
+                            styles.dot,
+                            { backgroundColor: theme.color.primary },
+                          ]}
+                        />
+                      )}
+                      {due && (
+                        <View
+                          style={[
+                            styles.dot,
+                            { backgroundColor: theme.color.violet },
+                          ]}
+                        />
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </>
+      )}
       <Heading>
         {day.toLocaleDateString(locale, {
           weekday: 'long',
@@ -295,7 +366,19 @@ export function MonthCalendar({ scope }: { scope: string }) {
         <Body>{t('Loading events…')}</Body>
       ) : (
         entries.map((event) => (
-          <CalendarEventBlock key={event.id} event={event} />
+          <View key={event.id}>
+            <CalendarEventBlock event={event} />
+            {standalone && (
+              <NavigationRow
+                icon="calendar"
+                title={t('Open event')}
+                href={{
+                  pathname: '/events',
+                  params: { id: event.id, scope, day: selected },
+                }}
+              />
+            )}
+          </View>
         ))
       )}
       {deadlines.error ? (

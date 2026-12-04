@@ -131,15 +131,18 @@ function EventForm({
         maxLength={10000}
         onChangeText={(description) => setEvent({ ...event, description })}
       />
-      {cancel && (
-        <Notice text={t('Members will see this event as cancelled.')} />
-      )}
       {exit.dialog}
       {reach.error && (
         <>
           <Notice text={t(reach.error)} error />
           <Button title={t('Retry')} onPress={reach.refresh} />
         </>
+      )}
+      {cancel && (
+        <Notice
+          tone="warning"
+          text={t('Members will see this event as cancelled.')}
+        />
       )}
       <Messages action={action} />
       <EditorActions>
@@ -189,8 +192,12 @@ function Editor({ id, day }: { id?: string; day?: string }) {
     title: '',
     location: '',
     description: '',
-    starts_at: new Date().toISOString(),
-    ends_at: new Date(Date.now() + 3600000).toISOString(),
+    starts_at: day
+      ? new Date(day + 'T09:00:00+08:00').toISOString()
+      : new Date().toISOString(),
+    ends_at: day
+      ? new Date(day + 'T10:00:00+08:00').toISOString()
+      : new Date(Date.now() + 3600000).toISOString(),
     revision: 0,
     cancelled: false,
   }));
@@ -221,7 +228,8 @@ function Editor({ id, day }: { id?: string; day?: string }) {
       }
       groups={groups.data}
       done={(saved) => {
-        if (saved) router.dismissTo('/events');
+        if (saved && process.env.EXPO_PUBLIC_COMMUNITY_CONTENT_V2 === '1')
+          router.dismissTo('/events');
         else returnToSource('event-editor');
       }}
     />

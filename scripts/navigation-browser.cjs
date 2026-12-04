@@ -2,7 +2,10 @@ const assert = require('node:assert/strict');
 const { routes } = require('../src/navigation/routes.ts');
 const {
   assignment,
+  announcementId,
   attendanceSession,
+  committeeTitle,
+  communityEvent,
   resource,
   resourceTitle,
 } = require('./ux-baseline-fixture.cjs');
@@ -192,6 +195,97 @@ function navigationBrowser({ page, origin, basePath, email }) {
       await page.getByText('No more work to grade.', { exact: true }).waitFor();
       await fixture.verifyGrading(id);
       assert.equal(new URL(page.url()).searchParams.get('mode'), 'queue');
+      return true;
+    },
+    async community(controls, fixture) {
+      await openAndSignIn('/announcements/', '/announcements');
+      await link('Falcons notice').click();
+      await page.waitForURL(
+        (url) => url.searchParams.get('id') === announcementId,
+      );
+      await page.getByText('A note for the group.', { exact: true }).waitFor();
+      await button('Back').click();
+      await link('Falcons notice').waitFor();
+
+      await openAndSignIn('/calendar/?view=agenda&day=2030-10-02', '/calendar');
+      await page.getByRole('radio', { name: 'Week', exact: true }).click();
+      await page.waitForURL((url) => url.searchParams.get('view') === 'week');
+      await button('Next week').press('Enter');
+      await page.waitForURL(
+        (url) => url.searchParams.get('day') === '2030-10-09',
+      );
+      await button('Previous week').click();
+      await page.getByRole('radio', { name: 'Agenda', exact: true }).click();
+      await page.getByRole('radio', { name: 'My group', exact: true }).click();
+      await page.waitForURL((url) => url.searchParams.get('scope') === 'mine');
+      await link('Open event').click();
+      await page.waitForURL(
+        (url) => url.searchParams.get('id') === communityEvent,
+      );
+      await page.getByText('Bring notes', { exact: true }).waitFor();
+      await button('Back').click();
+      await link('Open event').waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('day'), '2030-10-02');
+
+      await openAndSignIn(
+        '/events/?id=' + communityEvent + '&day=2030-10-01',
+        '/events',
+      );
+      await page.getByText('Bring notes', { exact: true }).waitFor();
+
+      await openAndSignIn('/attendance/', '/attendance');
+      await button('Workshop').click();
+      await page
+        .getByLabel('Six-digit code', { exact: true })
+        .fill(fixture.checkInCode);
+      await button('Check in now').click();
+      await page.getByText('Check-in recorded.', { exact: true }).waitFor();
+      await button('Back to attendance').click();
+      await wait('/attendance');
+      await page
+        .getByText('Checked in', { exact: true })
+        .filter({ visible: true })
+        .first()
+        .waitFor();
+
+      await openAndSignIn('/club-tools/?section=polls', '/club-tools');
+      await page
+        .getByRole('radio', { name: 'Open polls', exact: true })
+        .click();
+      await page.getByRole('radio', { name: 'Tuesday', exact: true }).click();
+      await button('Submit response').click();
+      await page
+        .getByText('No polls or surveys on this page.', { exact: true })
+        .waitFor();
+      await page
+        .getByRole('radio', { name: 'Participated', exact: true })
+        .click();
+      await page.getByText('Response submitted', { exact: true }).waitFor();
+
+      await openAndSignIn('/club-tools/?section=tasks', '/club-tools');
+      await page
+        .getByRole('radio', { name: 'Assigned to me', exact: true })
+        .click();
+      await page.getByText(committeeTitle, { exact: true }).waitFor();
+      assert.equal(
+        await page.getByRole('radio', { name: 'Tasks I manage' }).count(),
+        0,
+      );
+
+      controls.inside = false;
+      await openAndSignIn(
+        '/announcements/?id=' + announcementId,
+        '/announcements',
+      );
+      await page
+        .getByText('Announcement unavailable.', { exact: true })
+        .waitFor();
+      await openAndSignIn(
+        '/events/?id=' + communityEvent + '&day=2030-10-02',
+        '/events',
+      );
+      await page.getByText('Event unavailable.', { exact: true }).waitFor();
+      controls.inside = true;
       return true;
     },
     async continuation() {

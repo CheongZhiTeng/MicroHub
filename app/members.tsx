@@ -24,6 +24,8 @@ import {
   Avatar,
   Badge,
   SectionTitle,
+  RowList,
+  ListItem,
 } from '../src/components/ui';
 import { Access } from '../src/features/access';
 import { client } from '../src/lib/supabase';
@@ -36,6 +38,12 @@ type Member = ProfileNames & {
   positionTitles?: string[];
   platform_roles: { role: string; office?: string } | null;
 };
+function PlainRows({ children }: React.PropsWithChildren) {
+  return children;
+}
+const classic = process.env.EXPO_PUBLIC_COMMUNITY_CONTENT_V2 === '1';
+const Rows = classic ? PlainRows : RowList;
+const Item = classic ? Card : ListItem;
 function Directory({
   bilingual,
   photos,
@@ -133,56 +141,63 @@ function Directory({
       ) : (
         <>
           {members.length === 0 && <Notice text={t('No matching members.')} />}
-          {members.map((member) => (
-            <Card
-              key={member.id}
-              style={
-                width >= 840
-                  ? {
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
+          {members.length > 0 && (
+            <Rows>
+              {members.map((member) => (
+                <Item key={member.id}>
+                  <View
+                    style={
+                      width >= 840
+                        ? {
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            paddingTop: 8,
+                            gap: 8,
+                          }
+                        : { paddingTop: 8, gap: 8 }
                     }
-                  : undefined
-              }
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  flex: width >= 840 ? 1 : undefined,
-                  minWidth: 0,
-                }}
-              >
-                <Avatar
-                  owner={member.id}
-                  version={member.avatar_id}
-                  name={profileName(member, language)}
-                />
-                <View style={{ flex: 1 }}>
-                  <Heading>
-                    {profileName(member, language) || member.student_id}
-                  </Heading>
-                  <PositionLabels titles={member.positionTitles ?? []} />
-                </View>
-              </View>
-              <Body>
-                {[member.student_id, member.class_name]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Body>
-              <Badge
-                label={t(
-                  member.platform_roles?.role === 'super_admin'
-                    ? officeLabel(member.platform_roles.office)
-                    : member.platform_roles?.role === 'admin'
-                      ? 'Admin'
-                      : 'Member',
-                )}
-              />
-            </Card>
-          ))}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                        flex: width >= 840 ? 1 : undefined,
+                        minWidth: 0,
+                      }}
+                    >
+                      <Avatar
+                        owner={member.id}
+                        version={member.avatar_id}
+                        name={profileName(member, language)}
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Heading>
+                          {profileName(member, language) || member.student_id}
+                        </Heading>
+                        <PositionLabels titles={member.positionTitles ?? []} />
+                      </View>
+                    </View>
+                    <Body>
+                      {[member.student_id, member.class_name]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Body>
+                    <Badge
+                      label={t(
+                        member.platform_roles?.role === 'super_admin'
+                          ? officeLabel(member.platform_roles.office)
+                          : member.platform_roles?.role === 'admin'
+                            ? 'Admin'
+                            : 'Member',
+                      )}
+                    />
+                  </View>
+                </Item>
+              ))}
+            </Rows>
+          )}
           {page > 0 && (
             <Button
               title={t('Previous page')}

@@ -145,6 +145,8 @@ export const routes = {
     'Attendance',
     'attendance',
     'member',
+    '/',
+    { view: oneOf('now', 'past'), page },
   ),
   'attendance-new': route(
     '/attendance-new',
@@ -173,7 +175,7 @@ export const routes = {
     'calendar',
     'member',
     '/community',
-    { scope },
+    { scope, day, view: oneOf('month', 'week', 'agenda') },
   ),
   groups: route(
     '/groups',
@@ -198,7 +200,7 @@ export const routes = {
     'announcement',
     'member',
     '/community',
-    { scope, page },
+    { scope, page, id: uuid },
   ),
   'announcement-editor': route(
     '/announcement-editor',
@@ -216,7 +218,7 @@ export const routes = {
     'calendar',
     'member',
     '/calendar',
-    { scope, day, page },
+    { scope, day, page, id: uuid },
   ),
   'event-editor': route(
     '/event-editor',

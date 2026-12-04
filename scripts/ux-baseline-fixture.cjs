@@ -5,6 +5,8 @@ const { Buffer } = require('node:buffer');
 
 const committeeTask = '10000000-0000-4000-8000-00000000000a';
 const committeeTitle = 'Prepare the club agenda';
+const announcementId = '10000000-0000-4000-8000-00000000000b';
+const communityEvent = '10000000-0000-4000-8000-00000000000c';
 const attendanceSession = '10000000-0000-4000-8000-000000000009';
 const group = '10000000-0000-4000-8000-000000000001';
 const teacher = '10000000-0000-4000-8000-000000000004';
@@ -112,17 +114,71 @@ async function createFixture() {
       noMembership: [],
       suspended: [],
     });
-    await value(teacher, "attendance_open($1,$2,'Workshop',10,2)", [
-      attendanceSession,
-      group,
-    ]);
+    const checkInCode = await value(
+      teacher,
+      "attendance_open($1,$2,'Workshop',10,2)",
+      [attendanceSession, group],
+    );
     await value(
       admin,
       "v2_assign($1,$2,$3,'Prepare the agenda for the next meeting.',now()+interval '2 days')",
       [committeeTask, alice, committeeTitle],
     );
+    await value(
+      teacher,
+      "announcement_publish($1,$2,'Falcons notice','A note for the group.')",
+      [announcementId, group],
+    );
+    await value(
+      teacher,
+      "class_event_save($1,$2,0,'Falcons meeting','Room 2','Bring notes','2030-10-02T08:00:00Z','2030-10-02T09:00:00Z',false)",
+      [communityEvent, group],
+    );
+    await value(
+      admin,
+      "v2_publish_poll($1,'Choose a meeting day',array['Tuesday','Friday'],now()+interval '1 day')",
+      [randomUUID()],
+    );
     return {
       close: () => db.close(),
+      checkInCode,
+      communityRead(name, params, inside) {
+        const actor = inside ? alice : bob;
+        if (name === 'attendance_list')
+          return as(actor, 'select * from attendance_list($1,$2)', [
+            params.p_history ?? false,
+            params.p_page ?? 0,
+          ]);
+        if (name === 'attendance_check')
+          return value(actor, 'attendance_check($1,$2)', [
+            params.p_id,
+            params.p_code,
+          ]);
+        if (name === 'v2_respond')
+          return value(actor, 'v2_respond($1,$2,$3)', [
+            params.p_id,
+            params.p_choice,
+            params.p_answer,
+          ]);
+        if (name === 'announcement_feed')
+          return value(actor, 'announcement_feed($1,$2)', [
+            params.p_page,
+            params.p_preview,
+          ]);
+        if (name === 'class_announcements')
+          return value(actor, 'class_announcements($1,$2,$3)', [
+            params.p_page,
+            params.p_preview,
+            params.p_scope,
+          ]);
+        return value(actor, 'class_events_feed($1,$2,$3,$4,$5)', [
+          params.p_scope,
+          params.p_after,
+          params.p_before,
+          params.p_page,
+          params.p_preview,
+        ]);
+      },
       navigationRead: (name, params) => {
         if (name === 'group_workspace')
           return value(alice, 'group_workspace()');
@@ -228,6 +284,8 @@ async function createFixture() {
 
 module.exports = {
   createFixture,
+  announcementId,
+  communityEvent,
   committeeTask,
   committeeTitle,
   attendanceSession,

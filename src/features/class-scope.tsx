@@ -1,3 +1,4 @@
+import { findFeedItem } from './community-pages';
 import { useCallback } from 'react';
 import { client } from '../lib/supabase';
 import { useFocusedQuery } from './focused-query';
@@ -65,14 +66,16 @@ async function eventPage(
   before: string | null,
   page: number,
   preview = false,
+  signal?: AbortSignal,
 ) {
-  const { data, error } = await client().rpc('class_events_feed', {
+  const query = client().rpc('class_events_feed', {
     p_scope: scope,
     p_after: after,
     p_before: before,
     p_page: page,
     p_preview: preview,
   });
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
   if (error?.code === 'PGRST202')
     throw Error('Calendar is awaiting a database update.');
   if (error) throw error;
@@ -91,4 +94,39 @@ export async function eventsInRange(
     for (const row of rows.slice(0, 20)) byId.set(row.id, row);
     if (rows.length <= 20) return [...byId.values()];
   }
+}
+
+export function useEvent(id: string, scope: string, day?: string) {
+  return useFocusedQuery(
+    useCallback(
+      async (signal: AbortSignal) => {
+        const time = day ? Date.parse(day + 'T00:00:00+08:00') : NaN;
+        if (Number.isFinite(time)) {
+          const after = new Date(time).toISOString();
+          const before = new Date(time + 86400000).toISOString();
+          const current = await findFeedItem(
+            id,
+            (page) => eventPage(scope, after, before, page, false, signal),
+            signal,
+          );
+          if (current || signal.aborted) return current;
+        }
+        // A saved link can still carry the old date after an event is moved.
+        return findFeedItem(
+          id,
+          (page) =>
+            eventPage(
+              scope,
+              new Date(0).toISOString(),
+              null,
+              page,
+              false,
+              signal,
+            ),
+          signal,
+        );
+      },
+      [id, scope, day],
+    ),
+  );
 }

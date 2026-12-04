@@ -78,6 +78,9 @@ function Create({
         {!setup && (
           <>
             <Body>{t('Choose a class')}</Body>
+            {scopes.data?.length === 0 && (
+              <Notice text={t('No authorized check-in audiences.')} />
+            )}
             {scopes.data ? (
               <Choices
                 items={scopes.data.map((g) => [
@@ -97,48 +100,50 @@ function Create({
             {t('Expected students')} · {setup?.students ?? chosen?.students}
           </Body>
         )}
-        <EditorActions>
-          <Button
-            title={t('Start check-in')}
-            busy={act.busy}
-            disabled={
-              (!setup && (!title.trim() || !chosen)) ||
-              !/^\d{1,3}$/.test(minutes) ||
-              +minutes < 1 ||
-              +minutes > 120
-            }
-            onPress={() =>
-              void act.run(async () => {
-                try {
-                  if (eventId && setup) {
-                    const opened = await attendance('attendance_open_event', {
-                      p_event: eventId,
+        {(setup || chosen || process.env.EXPO_PUBLIC_ATTENDANCE_V2 === '1') && (
+          <EditorActions>
+            <Button
+              title={t('Start check-in')}
+              busy={act.busy}
+              disabled={
+                (!setup && (!title.trim() || !chosen)) ||
+                !/^\d{1,3}$/.test(minutes) ||
+                +minutes < 1 ||
+                +minutes > 120
+              }
+              onPress={() =>
+                void act.run(async () => {
+                  try {
+                    if (eventId && setup) {
+                      const opened = await attendance('attendance_open_event', {
+                        p_event: eventId,
+                        p_id: id,
+                        p_revision: setup.revision,
+                        p_minutes: Number(minutes),
+                        p_expected: setup.students,
+                      });
+                      setCreated({ id: opened.session_id, code: opened.code });
+                      return;
+                    }
+                    if (!chosen) return;
+                    const code = await attendance('attendance_open', {
                       p_id: id,
-                      p_revision: setup.revision,
+                      p_group: chosen.id,
+                      p_title: title.trim(),
                       p_minutes: Number(minutes),
-                      p_expected: setup.students,
+                      p_expected: chosen.students,
                     });
-                    setCreated({ id: opened.session_id, code: opened.code });
-                    return;
+                    setCreated({ id, code: code ?? '' });
+                  } catch (e) {
+                    if (onConflict) await onConflict();
+                    else await scopes.refresh();
+                    throw e;
                   }
-                  if (!chosen) return;
-                  const code = await attendance('attendance_open', {
-                    p_id: id,
-                    p_group: chosen.id,
-                    p_title: title.trim(),
-                    p_minutes: Number(minutes),
-                    p_expected: chosen.students,
-                  });
-                  setCreated({ id, code: code ?? '' });
-                } catch (e) {
-                  if (onConflict) await onConflict();
-                  else await scopes.refresh();
-                  throw e;
-                }
-              })
-            }
-          />
-        </EditorActions>
+                })
+              }
+            />
+          </EditorActions>
+        )}
         <Messages action={act} />
       </Card>
       <Button

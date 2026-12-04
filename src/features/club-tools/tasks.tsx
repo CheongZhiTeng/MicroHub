@@ -217,17 +217,31 @@ function TaskCard({
   );
 }
 
+const assignedToMe = (task: Task) => task.mine;
+const managedTask = (task: Task) => task.can_manage;
 export function TaskBoard({ target }: { target?: string } = {}) {
   const { t } = useLanguage();
+  const classic = process.env.EXPO_PUBLIC_COMMUNITY_TOOLS_V2 === '1';
+  const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(false);
-  const board = useToolBoard('tasks', page);
-  if (!board.data)
-    return (
-      <FetchState error={board.error && t(board.error)} retry={board.refresh} />
-    );
-  const { items, manage } = board.data;
+  const board = useToolBoard(
+    'tasks',
+    page,
+    classic
+      ? undefined
+      : filter === 'mine'
+        ? assignedToMe
+        : filter === 'assigned'
+          ? managedTask
+          : undefined,
+    target,
+  );
+  const items = board.data?.items ?? [];
+  const manage = Boolean(board.data?.manage);
   if (target) {
+    if (!board.data)
+      return <FetchState error={board.error} retry={board.refresh} />;
     const task = items.slice(0, 20).find((item) => item.id === target);
     return task ? (
       <TaskCard task={task} refresh={board.refresh} />
@@ -250,16 +264,38 @@ export function TaskBoard({ target }: { target?: string } = {}) {
     );
   return (
     <>
+      {!classic && (
+        <Choices
+          items={[
+            ['all', t('All')],
+            ['mine', t('Assigned to me')],
+            ...(manage ? [['assigned', t('Tasks I manage')] as const] : []),
+          ]}
+          value={filter}
+          onChange={(value) => {
+            setFilter(value);
+            setPage(0);
+          }}
+        />
+      )}
       {manage && (
         <CreationActions>
           <Button title={t('Assign a task')} onPress={() => setEditing(true)} />
         </CreationActions>
       )}
-      {!items.length && <EmptyTool>{t('No tasks on this page.')}</EmptyTool>}
-      {items.slice(0, 20).map((task) => (
-        <TaskCard key={task.id} task={task} refresh={board.refresh} />
-      ))}
-      <Paging page={page} count={items.length} onChange={setPage} />
+      {!board.data ? (
+        <FetchState error={board.error} retry={board.refresh} />
+      ) : (
+        <>
+          {!items.length && (
+            <EmptyTool>{t('No tasks on this page.')}</EmptyTool>
+          )}
+          {items.slice(0, 20).map((task) => (
+            <TaskCard key={task.id} task={task} refresh={board.refresh} />
+          ))}
+          <Paging page={page} count={items.length} onChange={setPage} />
+        </>
+      )}
       <ToolRefresh refresh={board.refresh} />
     </>
   );

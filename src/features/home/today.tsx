@@ -274,7 +274,12 @@ export function Today({ identity }: { identity: Identity }) {
           />
         ) : announcements.data.items.length ? (
           announcements.data.items.map((item) => (
-            <Body key={item.id}>{item.title}</Body>
+            <NavigationRow
+              key={item.id}
+              icon="announcement"
+              title={item.title}
+              href={routeHref('announcements', { id: item.id, scope })}
+            />
           ))
         ) : (
           <Body>{t('No announcements yet.')}</Body>

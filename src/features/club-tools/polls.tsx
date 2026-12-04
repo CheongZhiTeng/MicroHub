@@ -247,16 +247,27 @@ function PollCard({
   );
 }
 
+const openPoll = (poll: Poll) => !poll.closed && !poll.responded;
+const respondedPoll = (poll: Poll) => poll.responded;
 export function PollBoard() {
   const { t } = useLanguage();
+  const classic = process.env.EXPO_PUBLIC_COMMUNITY_TOOLS_V2 === '1';
+  const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(false);
-  const board = useToolBoard('polls', page);
-  if (!board.data)
-    return (
-      <FetchState error={board.error && t(board.error)} retry={board.refresh} />
-    );
-  const { items, manage } = board.data;
+  const board = useToolBoard(
+    'polls',
+    page,
+    classic
+      ? undefined
+      : filter === 'open'
+        ? openPoll
+        : filter === 'responded'
+          ? respondedPoll
+          : undefined,
+  );
+  const items = board.data?.items ?? [];
+  const manage = Boolean(board.data?.manage);
   if (editing && manage)
     return (
       <PollEditor
@@ -270,6 +281,20 @@ export function PollBoard() {
     );
   return (
     <>
+      {!classic && (
+        <Choices
+          items={[
+            ['all', t('All')],
+            ['open', t('Open polls')],
+            ['responded', t('Participated')],
+          ]}
+          value={filter}
+          onChange={(value) => {
+            setFilter(value);
+            setPage(0);
+          }}
+        />
+      )}
       {manage && (
         <CreationActions>
           <Button
@@ -278,18 +303,24 @@ export function PollBoard() {
           />
         </CreationActions>
       )}
-      {!items.length && (
-        <EmptyTool>{t('No polls or surveys on this page.')}</EmptyTool>
+      {!board.data ? (
+        <FetchState error={board.error} retry={board.refresh} />
+      ) : (
+        <>
+          {!items.length && (
+            <EmptyTool>{t('No polls or surveys on this page.')}</EmptyTool>
+          )}
+          {items.slice(0, 20).map((poll) => (
+            <PollCard
+              key={poll.id}
+              poll={poll}
+              manage={manage}
+              refresh={board.refresh}
+            />
+          ))}
+          <Paging page={page} count={items.length} onChange={setPage} />
+        </>
       )}
-      {items.slice(0, 20).map((poll) => (
-        <PollCard
-          key={poll.id}
-          poll={poll}
-          manage={manage}
-          refresh={board.refresh}
-        />
-      ))}
-      <Paging page={page} count={items.length} onChange={setPage} />
       <ToolRefresh refresh={board.refresh} />
     </>
   );
