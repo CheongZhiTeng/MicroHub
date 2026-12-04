@@ -62,7 +62,7 @@ type Person = {
   display_name: string;
   name_en: string | null;
   name_zh: string | null;
-  student_id: string;
+  student_id: string | null;
   membership: string;
   account: string;
   identity: string;
@@ -248,7 +248,8 @@ function MemberList({ initial }: { initial: string }) {
   const name = (p: Person) =>
     (language === 'zh' ? p.name_zh : p.name_en) ||
     p.display_name ||
-    p.student_id;
+    p.student_id ||
+    t('Member');
   return (
     <>
       <Field

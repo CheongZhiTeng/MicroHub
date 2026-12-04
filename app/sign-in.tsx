@@ -17,6 +17,7 @@ import { client, configured } from '../src/lib/supabase';
 import {
   errorMessage,
   isSchoolEmail,
+  SCHOOL_EMAIL_HINT,
   normalizeEmail,
 } from '../src/lib/validation';
 import { en } from '../src/locales/en';
@@ -37,7 +38,7 @@ export default function SignIn() {
   const login = async () => {
     setError('');
     if (!isSchoolEmail(normalizeEmail(email))) {
-      setError('Use sa followed by exactly six digits @foonyewsa.edu.my.');
+      setError(SCHOOL_EMAIL_HINT);
       return;
     }
     if (!password) {
@@ -68,7 +69,7 @@ export default function SignIn() {
           autoCapitalize="none"
           keyboardType="email-address"
           autoComplete="email"
-          placeholder="sa123456@foonyewsa.edu.my"
+          placeholder="name@foonyewsa.edu.my"
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}

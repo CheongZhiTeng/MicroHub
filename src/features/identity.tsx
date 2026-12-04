@@ -20,7 +20,7 @@ import { errorMessage } from '../lib/validation';
 import { useSession } from './session';
 export type Profile = {
   id: string;
-  student_id: string;
+  student_id: string | null;
   avatar_id?: string | null;
   display_name: string;
   name_zh?: string | null;

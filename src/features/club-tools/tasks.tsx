@@ -71,7 +71,9 @@ function TaskEditor({
           <Choices
             items={candidates.data.map((member) => [
               member.id,
-              member.display_name + ' · ' + member.student_id,
+              [member.display_name || t('Member'), member.student_id]
+                .filter(Boolean)
+                .join(' · '),
             ])}
             value={person}
             onChange={setPerson}

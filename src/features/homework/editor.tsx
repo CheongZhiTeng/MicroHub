@@ -69,7 +69,9 @@ export function Audience({
           {rows.data.slice(0, pageSize).map((p) => (
             <Button
               key={p.id}
-              title={(p.display_name || 'Member') + ' · ' + p.student_id}
+              title={[p.display_name || t('Member'), p.student_id]
+                .filter(Boolean)
+                .join(' · ')}
               variant={targets.includes(p.id) ? 'primary' : 'secondary'}
               icon={targets.includes(p.id) ? 'check' : 'user'}
               onPress={() =>

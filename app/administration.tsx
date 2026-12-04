@@ -29,7 +29,7 @@ import { errorMessage } from '../src/lib/validation';
 type Application = {
   id: string;
   created_at: string;
-  profiles: ProfileNames & { student_id: string; class_name: string };
+  profiles: ProfileNames & { student_id: string | null; class_name: string };
 };
 function Applications({ bilingual }: { bilingual: boolean }) {
   const { t, language, dayLabel } = useLanguage();
@@ -134,7 +134,9 @@ function Applications({ bilingual }: { bilingual: boolean }) {
               <Badge label={t('Awaiting review')} />
               <Heading>{profileName(row.profiles, language)}</Heading>
               <Body>
-                {row.profiles.student_id} · {row.profiles.class_name}
+                {[row.profiles.student_id, row.profiles.class_name]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Body>
               <Body>
                 {t('Applied')} {dayLabel(row.created_at)}

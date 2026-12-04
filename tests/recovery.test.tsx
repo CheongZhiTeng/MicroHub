@@ -42,14 +42,14 @@ test('recovery verifies an OTP before changing password and revokes refresh sess
   const view = await render(<Recover />);
   await fireEvent.changeText(
     screen.getByLabelText('School email'),
-    'sa000001@foonyewsa.edu.my',
+    'school.office@foonyewsa.edu.my',
   );
   await fireEvent.press(
     screen.getByRole('button', { name: 'Send recovery code' }),
   );
   await screen.findByLabelText('Recovery code');
   expect(resetPasswordForEmail).toHaveBeenCalledWith(
-    'sa000001@foonyewsa.edu.my',
+    'school.office@foonyewsa.edu.my',
   );
   await fireEvent.changeText(screen.getByLabelText('Recovery code'), '123 456');
   await fireEvent.press(
@@ -63,7 +63,7 @@ test('recovery verifies an OTP before changing password and revokes refresh sess
   );
   await waitFor(() => expect(setRecovery).toHaveBeenCalledWith(true));
   expect(verifyOtp).toHaveBeenLastCalledWith({
-    email: 'sa000001@foonyewsa.edu.my',
+    email: 'school.office@foonyewsa.edu.my',
     token: '123456',
     type: 'recovery',
   });

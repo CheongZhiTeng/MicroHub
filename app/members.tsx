@@ -30,7 +30,7 @@ import { client } from '../src/lib/supabase';
 import { errorMessage } from '../src/lib/validation';
 type Member = ProfileNames & {
   id: string;
-  student_id: string;
+  student_id: string | null;
   class_name: string;
   avatar_id?: string | null;
   positionTitles?: string[];
@@ -67,6 +67,7 @@ function Directory({
         .eq('memberships.status', 'active')
         .eq('status', 'active')
         .order('student_id')
+        .order('id')
         .range(page * 30, page * 30 + 29);
       const filter = memberSearchFilter(search, bilingual);
       if (filter) request = request.or(filter);
@@ -167,7 +168,9 @@ function Directory({
                 </View>
               </View>
               <Body>
-                {member.student_id} · {member.class_name}
+                {[member.student_id, member.class_name]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Body>
               <Badge
                 label={t(

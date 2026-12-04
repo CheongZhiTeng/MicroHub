@@ -108,8 +108,10 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
           other.teacher_id === g.teacher_id,
       ),
   );
-  const name = (p: Person) => profileName(p, language) || p.student_id;
-  const label = (p: Person) => name(p) + ' · ' + p.student_id;
+  const name = (p: Person) =>
+    profileName(p, language) || p.student_id || t('Member');
+  const label = (p: Person) =>
+    [name(p), p.student_id].filter(Boolean).join(' · ');
   const matches = (p: Person) =>
     [p.name_en, p.name_zh, p.display_name, p.student_id].some((v) =>
       v?.toLowerCase().includes(search.trim().toLowerCase()),

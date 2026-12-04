@@ -36,7 +36,7 @@ export type Assignment = {
 export type Recipient = {
   member_id: string;
   member_name: string;
-  student_id: string;
+  student_id: string | null;
   exception_revision?: number;
   extension_at?: string | null;
   detached?: boolean;
@@ -117,7 +117,7 @@ export type ReportRow = {
   ready?: boolean;
   bulk_approved?: boolean;
   member_id: string;
-  student_id: string;
+  student_id: string | null;
   member_name: string;
   submission: string;
   grading: string | null;
@@ -174,7 +174,7 @@ type Responses = {
   hw_scopes: { id: string; name: string }[];
   hw_group_candidates: {
     id: string;
-    student_id: string;
+    student_id: string | null;
     display_name: string;
   }[];
   hw_save_scoped: number;
@@ -186,7 +186,11 @@ type Responses = {
   hw_detail: Detail | null;
   hw_roster: Recipient[];
   hw_summary: Summary;
-  hw_candidates: { id: string; student_id: string; display_name: string }[];
+  hw_candidates: {
+    id: string;
+    student_id: string | null;
+    display_name: string;
+  }[];
   hw_save_assignment: number;
   hw_publish: number;
   hw_add_recipients: number;

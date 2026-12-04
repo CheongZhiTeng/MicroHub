@@ -15,6 +15,7 @@ import { client } from '../src/lib/supabase';
 import {
   errorMessage,
   isSchoolEmail,
+  SCHOOL_EMAIL_HINT,
   validPassword,
   PASSWORD_RULE,
   normalizeEmail,
@@ -62,7 +63,7 @@ export default function Recover() {
         setRecovery(true);
       } else {
         if (!isSchoolEmail(normalizeEmail(email)))
-          throw new Error('Enter your official school email.');
+          throw new Error(SCHOOL_EMAIL_HINT);
         const { error } = await client().auth.resetPasswordForEmail(
           normalizeEmail(email),
         );
@@ -127,7 +128,7 @@ export default function Recover() {
               keyboardType="email-address"
               autoComplete="email"
               autoCorrect={false}
-              placeholder="sa123456@foonyewsa.edu.my"
+              placeholder="name@foonyewsa.edu.my"
               returnKeyType="go"
               onSubmitEditing={() => {
                 if (!busy && !sent) void submit();
