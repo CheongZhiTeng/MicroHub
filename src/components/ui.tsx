@@ -15,6 +15,7 @@ import {
 } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Image,
   Text,
   TextInput,
@@ -161,11 +162,23 @@ export function Body({ children }: PropsWithChildren) {
   const styles = makeStyles(theme);
   return <Text style={styles.body}>{children}</Text>;
 }
-export function Heading({ children }: PropsWithChildren) {
+export function Heading({
+  children,
+  focus = false,
+}: PropsWithChildren<{ focus?: boolean }>) {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
+  const id = useId();
+  useEffect(() => {
+    if (focus && Platform.OS === 'web') document.getElementById(id)?.focus();
+  }, [focus, id]);
   return (
-    <Text accessibilityRole="header" style={styles.heading}>
+    <Text
+      nativeID={id}
+      tabIndex={focus && Platform.OS === 'web' ? -1 : undefined}
+      accessibilityRole="header"
+      style={styles.heading}
+    >
       {children}
     </Text>
   );
@@ -364,6 +377,7 @@ export function Button({
   disabled = false,
   fullWidth = false,
   icon,
+  expanded,
 }: {
   title: string;
   accessibilityLabel?: string;
@@ -373,6 +387,7 @@ export function Button({
   disabled?: boolean;
   fullWidth?: boolean;
   icon?: IconName;
+  expanded?: boolean;
 }) {
   const { t } = useLanguage();
   const secondary = variant === 'secondary';
@@ -383,7 +398,7 @@ export function Button({
     <MotionPressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: busy || disabled, busy }}
+      accessibilityState={{ disabled: busy || disabled, busy, expanded }}
       disabled={busy || disabled}
       onPress={onPress}
       style={({ pressed, hovered }) => [

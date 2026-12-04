@@ -9,12 +9,21 @@ import {
   Field,
   Heading,
   Notice,
+  Toolbar,
   SectionTitle,
 } from '../../components/ui';
 import { homework, useHomeworkAction, type Detail } from './api';
 import { Messages, Receipt } from './controls';
 import { useUnsavedEdit, type Edit } from './unsaved';
 import { FilePanel, FileList } from './files';
+function SubmissionActions({ children }: React.PropsWithChildren) {
+  const { t } = useLanguage();
+  return process.env.EXPO_PUBLIC_ASSIGNMENT_DETAIL_V2 === '1' ? (
+    children
+  ) : (
+    <Toolbar label={t('Submission actions')}>{children}</Toolbar>
+  );
+}
 export function StudentWork({
   latestShown,
   onSubmitted,
@@ -141,6 +150,8 @@ export function StudentWork({
     status.modification === 'Revision requested'
       ? latest?.events.find((e) => e.kind === 'revision')
       : undefined;
+  const classic = process.env.EXPO_PUBLIC_ASSIGNMENT_DETAIL_V2 === '1';
+
   const receipts = (
     <>
       {latest && !latestShown && (
@@ -155,6 +166,7 @@ export function StudentWork({
       {versions.length > 1 && (
         <Button
           variant="ghost"
+          expanded={history}
           title={t(
             history ? 'Hide previous submissions' : 'Show previous submissions',
           )}
@@ -301,36 +313,38 @@ export function StudentWork({
                 )}
                 {!blocked && (
                   <>
-                    <Button
-                      title={t(
-                        saveError
-                          ? 'Retry saving draft'
-                          : data.joint_open
-                            ? 'Save group draft'
-                            : 'Save private draft',
-                      )}
-                      variant="secondary"
-                      busy={saving}
-                      disabled={!local && Boolean(draft)}
-                      onPress={() => void save(edit)}
-                    />
-                    <Button
-                      title={t('Review submission')}
-                      disabled={
-                        saving ||
-                        fileBusy ||
-                        Boolean(local) ||
-                        !draft ||
-                        files.some((f) => f.state === 'pending') ||
-                        (!edit.body.trim() &&
-                          !edit.link.trim() &&
-                          !files.length)
-                      }
-                      onPress={() => {
-                        Keyboard.dismiss();
-                        setPreview({ ...edit, request: uuid.v4() });
-                      }}
-                    />
+                    <SubmissionActions>
+                      <Button
+                        title={t(
+                          saveError
+                            ? 'Retry saving draft'
+                            : data.joint_open
+                              ? 'Save group draft'
+                              : 'Save private draft',
+                        )}
+                        variant="secondary"
+                        busy={saving}
+                        disabled={!local && Boolean(draft)}
+                        onPress={() => void save(edit)}
+                      />
+                      <Button
+                        title={t('Review submission')}
+                        disabled={
+                          saving ||
+                          fileBusy ||
+                          Boolean(local) ||
+                          !draft ||
+                          files.some((f) => f.state === 'pending') ||
+                          (!edit.body.trim() &&
+                            !edit.link.trim() &&
+                            !files.length)
+                        }
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          setPreview({ ...edit, request: uuid.v4() });
+                        }}
+                      />
+                    </SubmissionActions>
                   </>
                 )}
               </>
@@ -339,7 +353,7 @@ export function StudentWork({
         )}
         {preview && (
           <>
-            <Heading>
+            <Heading focus={!classic}>
               {t(
                 data.joint_open
                   ? 'Confirm team submission · Version '
@@ -354,17 +368,19 @@ export function StudentWork({
               {t('Effective deadline · ')}
               {dueLabel(status.effective_due_at)}
             </Body>
-            <Button
-              title={t('Confirm submission')}
-              busy={action.busy}
-              onPress={confirm}
-            />
-            <Button
-              title={t('Continue editing')}
-              variant="ghost"
-              disabled={action.busy}
-              onPress={() => setPreview(null)}
-            />
+            <SubmissionActions>
+              <Button
+                title={t('Confirm submission')}
+                busy={action.busy}
+                onPress={confirm}
+              />
+              <Button
+                title={t('Continue editing')}
+                variant="ghost"
+                disabled={action.busy}
+                onPress={() => setPreview(null)}
+              />
+            </SubmissionActions>
           </>
         )}
         <Messages action={action} />
