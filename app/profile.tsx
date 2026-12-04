@@ -95,10 +95,12 @@ function ProfileForm({
         <Body>{t(officeLabel(identity.office))}</Body>
       )}
       <SectionTitle icon="user">{t('Personal details')}</SectionTitle>
-      <Body>
-        {t('Student ID: ')}
-        {identity.profile.student_id}
-      </Body>
+      {!!identity.profile.student_id && (
+        <Body>
+          {t('Student ID: ')}
+          {identity.profile.student_id}
+        </Body>
+      )}
       {bilingual && (
         <Field
           label={t('Chinese name')}

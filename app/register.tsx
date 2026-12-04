@@ -17,6 +17,7 @@ import { client } from '../src/lib/supabase';
 import {
   errorMessage,
   isSchoolEmail,
+  SCHOOL_EMAIL_HINT,
   validPassword,
   PASSWORD_RULE,
   normalizeEmail,
@@ -38,9 +39,7 @@ export default function Register() {
     if (!start()) return;
     try {
       if (!isSchoolEmail(normalizeEmail(email)))
-        throw new Error(
-          'Enter your official saXXXXXX@foonyewsa.edu.my address.',
-        );
+        throw new Error(SCHOOL_EMAIL_HINT);
       if (sent) {
         if (!validOtp(token))
           throw new Error('Enter the six-digit verification code.');
@@ -105,7 +104,7 @@ export default function Register() {
           autoCapitalize="none"
           keyboardType="email-address"
           autoComplete="email"
-          placeholder="sa123456@foonyewsa.edu.my"
+          placeholder="name@foonyewsa.edu.my"
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}

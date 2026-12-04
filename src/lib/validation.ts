@@ -1,9 +1,13 @@
-export const SCHOOL_EMAIL = /^sa\d{6}@foonyewsa\.edu\.my$/;
+export const SCHOOL_EMAIL = /^[^@\s\u0000-\u001f\u007f]+@foonyewsa\.edu\.my$/i;
+export const SCHOOL_EMAIL_HINT =
+  'Enter your school email ending in @foonyewsa.edu.my.';
 export function isSchoolEmail(value: string): boolean {
   return value.trim() === value && SCHOOL_EMAIL.test(value);
 }
 export function studentId(email: string): string | null {
-  return isSchoolEmail(email) ? email.slice(2, 8) : null;
+  return isSchoolEmail(email)
+    ? (/^sa([0-9]{6})@/i.exec(email)?.[1] ?? null)
+    : null;
 }
 export function passwordChecks(value: string) {
   return [

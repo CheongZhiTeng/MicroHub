@@ -3,7 +3,7 @@ import type { ProfileNames } from '../../lib/profile-name';
 
 export type Person = ProfileNames & {
   id: string;
-  student_id: string;
+  student_id: string | null;
   teacher: boolean;
   teach_access?: boolean;
   leader: boolean;

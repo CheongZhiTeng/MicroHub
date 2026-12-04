@@ -623,11 +623,9 @@ export const zh: Readonly<Record<string, string>> = {
   'Sign in': '登录',
   'Create a school account': '注册学校账号',
   'Reset password': '重设密码',
-  'Use sa followed by exactly six digits @foonyewsa.edu.my.':
-    '请输入 sa 加六位数字，邮箱后缀为 @foonyewsa.edu.my。',
+  'Enter your school email ending in @foonyewsa.edu.my.':
+    '请输入以 @foonyewsa.edu.my 结尾的学校邮箱。',
   'Enter your password.': '请输入密码。',
-  'Enter your official saXXXXXX@foonyewsa.edu.my address.':
-    '请输入你的学校邮箱，格式为 saXXXXXX@foonyewsa.edu.my。',
   'Enter the six-digit verification code.': '请输入六位数验证码。',
   'A new code has been requested. Check your inbox.':
     '已重新发送验证码，请查收邮件。',

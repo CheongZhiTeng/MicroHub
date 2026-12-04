@@ -598,9 +598,9 @@ function RosterGrading({
                     {roster.data.slice(0, pageSize).map((r) => (
                       <NavigationRow
                         key={r.member_id}
-                        title={
-                          (r.member_name || t('Member')) + ' · ' + r.student_id
-                        }
+                        title={[r.member_name || t('Member'), r.student_id]
+                          .filter(Boolean)
+                          .join(' · ')}
                         selected={r.member_id === member}
                         icon="user"
                         subtitle={[

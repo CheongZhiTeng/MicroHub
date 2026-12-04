@@ -37,7 +37,7 @@ test('invalid school email never reaches Auth', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
   expect(
     await screen.findByText(
-      'Enter your official saXXXXXX@foonyewsa.edu.my address.',
+      'Enter your school email ending in @foonyewsa.edu.my.',
     ),
   ).toBeTruthy();
   expect(signUp).not.toHaveBeenCalled();
@@ -51,7 +51,7 @@ test('registration requires verification before navigating to the club', async (
   await render(<Register />);
   await fireEvent.changeText(
     screen.getByLabelText('School email'),
-    'sa000001@foonyewsa.edu.my',
+    'school.office@foonyewsa.edu.my',
   );
   await fireEvent.changeText(
     screen.getByLabelText('Password (8–128 characters)'),
@@ -60,7 +60,7 @@ test('registration requires verification before navigating to the club', async (
   await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
   await screen.findByLabelText('Verification code');
   expect(signUp).toHaveBeenCalledWith({
-    email: 'sa000001@foonyewsa.edu.my',
+    email: 'school.office@foonyewsa.edu.my',
     password: 'long-passphrase1',
   });
   expect(router.replace).not.toHaveBeenCalled();
@@ -74,7 +74,7 @@ test('registration requires verification before navigating to the club', async (
   await fireEvent.press(screen.getByRole('button', { name: 'Verify email' }));
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
   expect(verifyOtp).toHaveBeenLastCalledWith({
-    email: 'sa000001@foonyewsa.edu.my',
+    email: 'school.office@foonyewsa.edu.my',
     token: '123456',
     type: 'signup',
   });
@@ -86,7 +86,7 @@ test.each(['abc1234', 'abcdefgh', '12345678'])(
     await render(<Register />);
     await fireEvent.changeText(
       screen.getByLabelText('School email'),
-      'sa000001@foonyewsa.edu.my',
+      'school.office@foonyewsa.edu.my',
     );
     await fireEvent.changeText(
       screen.getByLabelText('Password (8–128 characters)'),

@@ -41,7 +41,11 @@ export type PollResults = {
   counts: { label: string; count: number }[];
   answers: string[];
 };
-export type Assignee = { id: string; display_name: string; student_id: string };
+export type Assignee = {
+  id: string;
+  display_name: string;
+  student_id: string | null;
+};
 type BoardItems = {
   polls: Poll;
   tasks: Task;
