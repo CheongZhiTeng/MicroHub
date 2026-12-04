@@ -80,7 +80,12 @@ export default function ClubTools() {
       : 'polls';
   const Panel = panels[section];
   return (
-    <Screen title={t(titles[section])}>
+    <Screen
+      layout={
+        section === 'privacy' || section === 'rewards' ? 'settings' : 'list'
+      }
+      title={t(titles[section])}
+    >
       <Access member={section !== 'privacy'} route="club-tools">
         {({ profile }) => <Panel key={profile.id + section} />}
       </Access>

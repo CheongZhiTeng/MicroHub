@@ -1,3 +1,4 @@
+import { EditorActions } from '../src/components/layouts/editor-actions';
 import { returnToSource } from '../src/navigation/history';
 import { useReach, initialScope, publishLabel } from '../src/features/daily';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -111,44 +112,46 @@ function Compose({
         editable={!confirm}
       />
       {!!error && <Notice error text={t(error)} />}
-      {confirm ? (
-        <>
-          <Notice
-            text={t('Publish this announcement to {audience}?').replace(
-              '{audience}',
-              selected?.[1] ?? '',
-            )}
-          />
-          <Button
-            title={
-              typeof reach.data === 'number'
-                ? publishLabel(t, selected?.[1] ?? '', reach.data)
-                : t('Publish announcement')
-            }
-            busy={busy}
-            disabled={!selected || reach.data === undefined}
-            onPress={() => void publish()}
-          />
-          <Button
-            title={t('Continue editing')}
-            disabled={busy}
-            variant="ghost"
-            onPress={() => {
-              setConfirm(false);
-              setError('');
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <Button
-            title={t('Review announcement')}
-            disabled={!selected || !title.trim() || !body.trim()}
-            onPress={() => setConfirm(true)}
-          />
-          <Button title={t('Cancel')} variant="ghost" onPress={onCancel} />
-        </>
-      )}
+      <EditorActions>
+        {confirm ? (
+          <>
+            <Notice
+              text={t('Publish this announcement to {audience}?').replace(
+                '{audience}',
+                selected?.[1] ?? '',
+              )}
+            />
+            <Button
+              title={
+                typeof reach.data === 'number'
+                  ? publishLabel(t, selected?.[1] ?? '', reach.data)
+                  : t('Publish announcement')
+              }
+              busy={busy}
+              disabled={!selected || reach.data === undefined}
+              onPress={() => void publish()}
+            />
+            <Button
+              title={t('Continue editing')}
+              disabled={busy}
+              variant="ghost"
+              onPress={() => {
+                setConfirm(false);
+                setError('');
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Button
+              title={t('Review announcement')}
+              disabled={!selected || !title.trim() || !body.trim()}
+              onPress={() => setConfirm(true)}
+            />
+            <Button title={t('Cancel')} variant="ghost" onPress={onCancel} />
+          </>
+        )}
+      </EditorActions>
     </Card>
   );
 }
@@ -175,7 +178,7 @@ function Editor() {
 export default function AnnouncementEditor() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('New announcement')}>
+    <Screen layout="editor" title={t('New announcement')}>
       <Access route="announcement-editor">
         {(user) => <Editor key={user.profile.id} />}
       </Access>

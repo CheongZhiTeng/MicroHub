@@ -118,7 +118,7 @@ function Calendar({ teach }: { teach: boolean }) {
 export default function Events() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Club events')}>
+    <Screen layout="list" title={t('Club events')}>
       <Access route="events">
         {(user) => (
           <Calendar key={user.profile.id} teach={user.role === 'super_admin'} />

@@ -1,3 +1,4 @@
+import { EditorActions } from '../src/components/layouts/editor-actions';
 import { returnToSource } from '../src/navigation/history';
 import { router, useLocalSearchParams } from 'expo-router';
 import { uuid } from 'expo';
@@ -171,18 +172,20 @@ function Compose({
         </>
       )}
       {!!error && <Notice error text={t(error)} />}
-      <Button
-        title={t(item ? 'Save changes' : 'Publish resource')}
-        disabled={!canSave}
-        busy={busy}
-        onPress={() => void save()}
-      />
-      <Button
-        title={t('Cancel')}
-        variant="ghost"
-        disabled={busy}
-        onPress={() => returnToSource('resource-editor')}
-      />
+      <EditorActions>
+        <Button
+          title={t(item ? 'Save changes' : 'Publish resource')}
+          disabled={!canSave}
+          busy={busy}
+          onPress={() => void save()}
+        />
+        <Button
+          title={t('Cancel')}
+          variant="ghost"
+          disabled={busy}
+          onPress={() => returnToSource('resource-editor')}
+        />
+      </EditorActions>
     </Card>
   );
 }
@@ -221,7 +224,10 @@ export default function ResourceEditor() {
   const { id } = useLocalSearchParams();
   const validId = resourceId(id);
   return (
-    <Screen title={t(id === undefined ? 'New resource' : 'Edit resource')}>
+    <Screen
+      layout="editor"
+      title={t(id === undefined ? 'New resource' : 'Edit resource')}
+    >
       <Access route="resource-editor">
         {({ profile }) =>
           id !== undefined && !validId ? (

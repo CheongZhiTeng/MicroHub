@@ -1,3 +1,4 @@
+import { useContentWidth } from '../src/components/layouts/layout-context';
 import { returnToSource } from '../src/navigation/history';
 import {
   hasBilingualNames,
@@ -5,7 +6,6 @@ import {
   type ProfileNames,
 } from '../src/lib/profile-name';
 import { useLanguage } from '../src/locales/provider';
-import { useWindowDimensions } from 'react-native';
 import { ConfirmDialog } from '../src/components/confirm-dialog';
 import { useBusy } from '../src/features/busy';
 import { router } from 'expo-router';
@@ -33,7 +33,7 @@ type Application = {
 };
 function Applications({ bilingual }: { bilingual: boolean }) {
   const { t, language, dayLabel } = useLanguage();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const [decline, setDecline] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const generation = useRef(0);
@@ -121,7 +121,7 @@ function Applications({ bilingual }: { bilingual: boolean }) {
             <Card
               key={row.id}
               style={
-                width >= 1024
+                width >= 840
                   ? {
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -169,6 +169,7 @@ export default function Administration() {
   const { t } = useLanguage();
   return (
     <Screen
+      layout="administration"
       size="data"
       title={t('Administration')}
       subtitle={t('Membership applications')}

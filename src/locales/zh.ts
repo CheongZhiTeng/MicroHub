@@ -1,5 +1,9 @@
 // Handwritten Simplified Chinese copy for MicroHub.
 export const zh: Readonly<Record<string, string>> = {
+  'Main navigation': '主导航',
+  'Expand navigation': '展开导航',
+  'Collapse navigation': '折叠导航',
+  'Skip to content': '跳到主内容',
   Learning: '学习',
   Community: '社群',
   Management: '管理',

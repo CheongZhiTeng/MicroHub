@@ -1,5 +1,11 @@
 # Development progress
 
+## MicroHub V3 阶段 3 · 响应式壳层与布局 · 2026-12-04
+
+分支 `work`，基于阶段 2 提交 `4c52bdf`。手机底栏、平板导航轨、桌面可折叠侧栏从同一路由登记生成，按会籍和角色显示。顶栏新增主内容键盘跳转并提供全站通知和账户菜单。共享页面布局覆盖八类页面，长表单有独立操作区，评阅按实际内容宽度切换为一、二或三栏。旧壳层与各工作区布局支持构建期开关。见 [响应式壳层](implementation/ux-v3/APP_SHELL_SPEC.md)、[页面布局](implementation/ux-v3/LAYOUT_SYSTEM.md)。
+
+154 项项目测试和 7 项 Edge 测试通过，Web、iOS 和 Android 导出成功。Chromium 覆盖九种宽度及明暗主题，合计通过 289 项页面检查。根路径和 `/MicroHub` 的手机回归均通过，含 31 个静态入口、26 个保护页登录续接、键盘跳转和编辑草稿跨断点保留。另复测 820 像素导航轨和旧壳层回退。无数据库迁移，生产尚未部署。移动真机的软键盘、安全区、系统返回、VoiceOver 和 TalkBack 待验收。下一阶段为设计和交互组件。
+
 ## MicroHub V3 阶段 2 · 信息架构与历史 · 2026-12-03
 
 分支 `work`，基于阶段 1 提交 `35283ad`。集中登记 31 个静态入口，新增学习、社群、管理和日历，旧 URL 与管理分区继续可用。小组快捷链接带组范围，登录续接仅转交允许的定位参数。列表安全筛选和页码更新当前历史，打开对象使用新条目。无来源的资料直链返回资料列表。兼容索引可在构建时切回旧工具菜单。见[信息架构](implementation/ux-v3/INFORMATION_ARCHITECTURE.md)、[路由与历史](implementation/ux-v3/NAVIGATION_SPEC.md)、[角色入口与权限](implementation/ux-v3/ROLE_EXPERIENCES.md)。

@@ -99,7 +99,10 @@ export function WorkspaceIndex({
 }) {
   const { t } = useLanguage();
   return (
-    <Screen title={t(routes[id].title)}>
+    <Screen
+      layout={id === 'management' ? 'administration' : 'dashboard'}
+      title={t(routes[id].title)}
+    >
       <Access route={id}>
         {(identity) => (
           <>

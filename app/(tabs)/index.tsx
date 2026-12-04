@@ -53,6 +53,7 @@ export default function Home() {
   };
   return (
     <Screen
+      layout="dashboard"
       dashboard
       size="workspace"
       header={<ClubHeader identity={identity} />}

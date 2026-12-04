@@ -1,10 +1,11 @@
+import { useContentWidth } from '../../src/components/layouts/layout-context';
 import { routeHref } from '../../src/navigation/routes';
 import { returnToSource } from '../../src/navigation/history';
 import { PositionLabels } from '../../src/components/position-labels';
 import { useRosterPositions } from '../../src/features/club/positions';
 import { ConfirmDialog } from '../../src/components/confirm-dialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View, useWindowDimensions } from 'react-native';
+import { AppState, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Access } from '../../src/features/access';
 import { useBusy } from '../../src/features/busy';
@@ -40,7 +41,7 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
   const { t, language, dueLabel } = useLanguage();
   const [data, setData] = useState<Workspace | null>(null);
   const [id, setId] = useState('');
-  const wide = useWindowDimensions().width >= 1024;
+  const wide = useContentWidth() >= 840;
   const [appointmentReason, setAppointmentReason] = useState('');
   const [password, setPassword] = useState('');
   const [archived, setArchived] = useState(false);
@@ -633,7 +634,7 @@ function GroupWorkspace({ root, user }: { root: boolean; user: string }) {
 export default function Groups() {
   const { t } = useLanguage();
   return (
-    <Screen size="workspace" title={t('My group')}>
+    <Screen layout="administration" size="workspace" title={t('My group')}>
       <Access route="groups">
         {(identity) => (
           <GroupWorkspace

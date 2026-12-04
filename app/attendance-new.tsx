@@ -1,3 +1,4 @@
+import { EditorActions } from '../src/components/layouts/editor-actions';
 import { returnToSource } from '../src/navigation/history';
 import { useCallback, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
@@ -96,46 +97,48 @@ function Create({
             {t('Expected students')} · {setup?.students ?? chosen?.students}
           </Body>
         )}
-        <Button
-          title={t('Start check-in')}
-          busy={act.busy}
-          disabled={
-            (!setup && (!title.trim() || !chosen)) ||
-            !/^\d{1,3}$/.test(minutes) ||
-            +minutes < 1 ||
-            +minutes > 120
-          }
-          onPress={() =>
-            void act.run(async () => {
-              try {
-                if (eventId && setup) {
-                  const opened = await attendance('attendance_open_event', {
-                    p_event: eventId,
+        <EditorActions>
+          <Button
+            title={t('Start check-in')}
+            busy={act.busy}
+            disabled={
+              (!setup && (!title.trim() || !chosen)) ||
+              !/^\d{1,3}$/.test(minutes) ||
+              +minutes < 1 ||
+              +minutes > 120
+            }
+            onPress={() =>
+              void act.run(async () => {
+                try {
+                  if (eventId && setup) {
+                    const opened = await attendance('attendance_open_event', {
+                      p_event: eventId,
+                      p_id: id,
+                      p_revision: setup.revision,
+                      p_minutes: Number(minutes),
+                      p_expected: setup.students,
+                    });
+                    setCreated({ id: opened.session_id, code: opened.code });
+                    return;
+                  }
+                  if (!chosen) return;
+                  const code = await attendance('attendance_open', {
                     p_id: id,
-                    p_revision: setup.revision,
+                    p_group: chosen.id,
+                    p_title: title.trim(),
                     p_minutes: Number(minutes),
-                    p_expected: setup.students,
+                    p_expected: chosen.students,
                   });
-                  setCreated({ id: opened.session_id, code: opened.code });
-                  return;
+                  setCreated({ id, code: code ?? '' });
+                } catch (e) {
+                  if (onConflict) await onConflict();
+                  else await scopes.refresh();
+                  throw e;
                 }
-                if (!chosen) return;
-                const code = await attendance('attendance_open', {
-                  p_id: id,
-                  p_group: chosen.id,
-                  p_title: title.trim(),
-                  p_minutes: Number(minutes),
-                  p_expected: chosen.students,
-                });
-                setCreated({ id, code: code ?? '' });
-              } catch (e) {
-                if (onConflict) await onConflict();
-                else await scopes.refresh();
-                throw e;
-              }
-            })
-          }
-        />
+              })
+            }
+          />
+        </EditorActions>
         <Messages action={act} />
       </Card>
       <Button
@@ -184,7 +187,10 @@ export default function CreatePage() {
       ? id
       : undefined;
   return (
-    <Screen title={t(id ? 'Event check-in' : 'New attendance session')}>
+    <Screen
+      layout="editor"
+      title={t(id ? 'Event check-in' : 'New attendance session')}
+    >
       <Access route="attendance-new">
         {(u) =>
           eventId ? (

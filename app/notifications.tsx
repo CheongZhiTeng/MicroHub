@@ -91,7 +91,7 @@ function Inbox() {
 export default function Notifications() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Notifications')}>
+    <Screen layout="list" title={t('Notifications')}>
       <Access route="notifications">
         {(user) => <Inbox key={user.profile.id} />}
       </Access>

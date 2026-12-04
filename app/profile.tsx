@@ -174,6 +174,7 @@ export default function Profile() {
   const { t } = useLanguage();
   return (
     <Screen
+      layout="settings"
       title={t('My profile')}
       subtitle={t('A familiar face in your school community.')}
     >

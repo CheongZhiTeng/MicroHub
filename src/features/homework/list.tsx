@@ -35,6 +35,7 @@ export function AssignmentListScreen({
   const offset = useRef(0);
   return (
     <Screen
+      layout="list"
       title={t(submissions ? 'My submissions' : 'Assignments')}
       size={submissions ? 'data' : 'reading'}
       scrollRef={scroll}

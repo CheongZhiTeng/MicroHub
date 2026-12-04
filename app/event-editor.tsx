@@ -1,3 +1,4 @@
+import { EditorActions } from '../src/components/layouts/editor-actions';
 import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { useReach, initialScope, publishLabel } from '../src/features/daily';
 import { useCallback, useState } from 'react';
@@ -142,37 +143,39 @@ function EventForm({
         </>
       )}
       <Messages action={action} />
-      <Button
-        title={
-          !event.revision && typeof reach.data === 'number'
-            ? publishLabel(
-                t,
-                groups.find((g) => g.id === audience)?.name ?? t('Big class'),
-                reach.data,
-              )
-            : t(cancel ? 'Confirm cancellation' : 'Save event')
-        }
-        disabled={
-          !event.title.trim() ||
-          !audience ||
-          (!event.revision && reach.data === undefined)
-        }
-        busy={action.busy}
-        onPress={save}
-      />
-      {!!event.revision && !cancel && (
+      <EditorActions>
         <Button
-          title={t('Cancel event')}
-          variant="danger"
-          onPress={() => setCancel(true)}
+          title={
+            !event.revision && typeof reach.data === 'number'
+              ? publishLabel(
+                  t,
+                  groups.find((g) => g.id === audience)?.name ?? t('Big class'),
+                  reach.data,
+                )
+              : t(cancel ? 'Confirm cancellation' : 'Save event')
+          }
+          disabled={
+            !event.title.trim() ||
+            !audience ||
+            (!event.revision && reach.data === undefined)
+          }
+          busy={action.busy}
+          onPress={save}
         />
-      )}
-      <Button
-        title={t('Back to calendar')}
-        disabled={action.busy}
-        variant="ghost"
-        onPress={() => done(false)}
-      />
+        {!!event.revision && !cancel && (
+          <Button
+            title={t('Cancel event')}
+            variant="danger"
+            onPress={() => setCancel(true)}
+          />
+        )}
+        <Button
+          title={t('Back to calendar')}
+          disabled={action.busy}
+          variant="ghost"
+          onPress={() => done(false)}
+        />
+      </EditorActions>
     </Card>
   );
 }
@@ -230,7 +233,7 @@ export default function EventEditor() {
   const raw = useLocalSearchParams();
   const { id, mode } = useRouteParams('event-editor');
   return (
-    <Screen title={t(id ? 'Edit event' : 'New event')}>
+    <Screen layout="editor" title={t(id ? 'Edit event' : 'New event')}>
       <Access route="event-editor">
         {(user) =>
           raw.id !== undefined && !id ? (

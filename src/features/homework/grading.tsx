@@ -1,4 +1,3 @@
-import { useTheme } from '../../theme/provider';
 import { useLanguage } from '../../locales/provider';
 import { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { ConfirmDialog } from '../../components/confirm-dialog';
@@ -340,6 +339,8 @@ function MemberWork({
     </>
   );
 }
+const ReviewColumns = createContext(false);
+
 function VersionPanel({
   next,
   data,
@@ -350,29 +351,60 @@ function VersionPanel({
   refresh: () => Promise<void>;
 }) {
   const { t } = useLanguage();
+  const split = useContext(ReviewColumns);
+  const { height } = useWindowDimensions();
   const navigation = useContext(ReviewNavigation)!;
   const [selection, select] = useState(data.versions[0]!.id);
   const v =
     data.versions.find((item) => item.id === selection) ?? data.versions[0]!;
   return (
-    <>
-      <Choices
-        items={data.versions.map((x) => [x.id, t('Version ') + x.version])}
-        value={v.id}
-        onChange={(id) => {
-          if (id !== v.id) navigation.change(() => select(id));
-        }}
-      />
-      <Receipt version={v} />
-      <FileList
-        files={(data.files ?? []).filter((f) => f.version_id === v.id)}
-      />
-      {v.can_grade === false ? (
-        <Notice text={t('Another grader must review your submission.')} />
-      ) : (
-        <GradeForm next={next} key={v.id} v={v} data={data} refresh={refresh} />
-      )}
-    </>
+    <View style={{ flexDirection: split ? 'row' : 'column', gap: 12 }}>
+      <ScrollView
+        scrollEnabled={split}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        style={
+          split
+            ? { flex: 1, maxHeight: Math.max(320, height * 0.62) }
+            : undefined
+        }
+        contentContainerStyle={{ gap: 12 }}
+      >
+        <Choices
+          items={data.versions.map((x) => [x.id, t('Version ') + x.version])}
+          value={v.id}
+          onChange={(id) => {
+            if (id !== v.id) navigation.change(() => select(id));
+          }}
+        />
+        <Receipt version={v} />
+        <FileList
+          files={(data.files ?? []).filter((f) => f.version_id === v.id)}
+        />
+      </ScrollView>
+      <ScrollView
+        scrollEnabled={split}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+        style={
+          split
+            ? { flex: 1, maxHeight: Math.max(320, height * 0.62) }
+            : undefined
+        }
+      >
+        {v.can_grade === false ? (
+          <Notice text={t('Another grader must review your submission.')} />
+        ) : (
+          <GradeForm
+            next={next}
+            key={v.id}
+            v={v}
+            data={data}
+            refresh={refresh}
+          />
+        )}
+      </ScrollView>
+    </View>
   );
 }
 function ReviewQueue({ id }: { id: string }) {
@@ -456,9 +488,8 @@ function RosterGrading({
   const navigation = useContext(ReviewNavigation)!;
   const [member, setMember] = useState('');
   const { height } = useWindowDimensions();
-  const { theme } = useTheme();
   const [workspaceWidth, setWorkspaceWidth] = useState(0);
-  const split = workspaceWidth >= theme.breakpoint.rosterSplit;
+  const split = workspaceWidth >= 840;
   const roster = useHomework('hw_roster', {
     p_id: data.assignment.id,
     p_filter: filter,
@@ -521,124 +552,135 @@ function RosterGrading({
           alignItems: 'stretch',
         }}
       >
-        {(split || !member) && (
-          <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
-            <Card>
-              <Heading>{t('Recipient roster')}</Heading>
-              <Field
-                label={t('Search recipients')}
-                value={search}
-                onChangeText={(s) => {
-                  setSearch(s);
-                  goToPage(0);
-                }}
-              />
-              <Choices
-                items={[
-                  ['all', t('All recipients')],
-                  ['pending', t('Awaiting review')],
-                  ['Submitted', t('Submitted')],
-                  ['late', t('Late')],
-                  ['Missing', t('Missing')],
-                  ['Excused', t('Excused')],
-                  ['Revision requested', t('Revision requested')],
-                  ['Returned', t('Returned')],
-                ]}
-                value={filter}
-                onChange={(f) => {
-                  setFilter(f);
-                  goToPage(0);
-                }}
-              />
-              <Body>{t('Sort recipients')}</Body>
-              <Choices
-                items={[
-                  ['student', t('Student ID')],
-                  ['name', t('Name')],
-                  ['recent', t('Latest submission')],
-                ]}
-                value={sort}
-                onChange={(value) => {
-                  setSort(value);
-                  goToPage(0);
-                }}
-              />
-              <Button
-                title={t('Refresh roster')}
-                variant="ghost"
-                onPress={() => {
-                  void roster.refresh();
-                  void refresh();
-                }}
-              />
-              {!roster.data ? (
-                <FetchState error={roster.error} retry={roster.refresh} />
-              ) : (
-                <>
-                  {roster.data.length === 0 && (
-                    <Body>{t('No matching recipients.')}</Body>
-                  )}
-                  <ScrollView
-                    ref={scroll}
-                    nestedScrollEnabled
-                    style={{ maxHeight: Math.max(240, height * 0.55) }}
-                    keyboardShouldPersistTaps="handled"
-                    scrollEventThrottle={32}
-                    onScroll={(event) => {
-                      offset.current = event.nativeEvent.contentOffset.y;
-                    }}
-                    onContentSizeChange={() => {
-                      if (offset.current > 0)
-                        scroll.current?.scrollTo({
-                          y: offset.current,
-                          animated: false,
-                        });
-                    }}
-                  >
-                    {roster.data.slice(0, pageSize).map((r) => (
-                      <NavigationRow
-                        key={r.member_id}
-                        title={
-                          (r.member_name || t('Member')) + ' · ' + r.student_id
-                        }
-                        selected={r.member_id === member}
-                        icon="user"
-                        subtitle={[
-                          r.submission,
-                          r.late && 'Late',
-                          r.grading,
-                          r.modification,
-                        ]
-                          .filter(
-                            (label): label is string =>
-                              typeof label === 'string' && !!label,
-                          )
-                          .map(t)
-                          .join(' · ')}
-                        onPress={() => {
-                          if (member !== r.member_id)
-                            navigation.change(() => setMember(r.member_id));
-                        }}
-                      />
-                    ))}
-                  </ScrollView>
-                  <Paging
-                    page={page}
-                    count={roster.data.length}
-                    onChange={goToPage}
-                  />
-                </>
-              )}
-            </Card>
-          </View>
-        )}
+        <View
+          style={{
+            display: split || !member ? 'flex' : 'none',
+            flex: 1,
+            minWidth: 0,
+            gap: 12,
+          }}
+        >
+          <Card>
+            <Heading>{t('Recipient roster')}</Heading>
+            <Field
+              label={t('Search recipients')}
+              value={search}
+              onChangeText={(s) => {
+                setSearch(s);
+                goToPage(0);
+              }}
+            />
+            <Choices
+              items={[
+                ['all', t('All recipients')],
+                ['pending', t('Awaiting review')],
+                ['Submitted', t('Submitted')],
+                ['late', t('Late')],
+                ['Missing', t('Missing')],
+                ['Excused', t('Excused')],
+                ['Revision requested', t('Revision requested')],
+                ['Returned', t('Returned')],
+              ]}
+              value={filter}
+              onChange={(f) => {
+                setFilter(f);
+                goToPage(0);
+              }}
+            />
+            <Body>{t('Sort recipients')}</Body>
+            <Choices
+              items={[
+                ['student', t('Student ID')],
+                ['name', t('Name')],
+                ['recent', t('Latest submission')],
+              ]}
+              value={sort}
+              onChange={(value) => {
+                setSort(value);
+                goToPage(0);
+              }}
+            />
+            <Button
+              title={t('Refresh roster')}
+              variant="ghost"
+              onPress={() => {
+                void roster.refresh();
+                void refresh();
+              }}
+            />
+            {!roster.data ? (
+              <FetchState error={roster.error} retry={roster.refresh} />
+            ) : (
+              <>
+                {roster.data.length === 0 && (
+                  <Body>{t('No matching recipients.')}</Body>
+                )}
+                <ScrollView
+                  ref={scroll}
+                  nestedScrollEnabled
+                  style={{ maxHeight: Math.max(240, height * 0.55) }}
+                  keyboardShouldPersistTaps="handled"
+                  scrollEventThrottle={32}
+                  onScroll={(event) => {
+                    offset.current = event.nativeEvent.contentOffset.y;
+                  }}
+                  onContentSizeChange={() => {
+                    if (offset.current > 0)
+                      scroll.current?.scrollTo({
+                        y: offset.current,
+                        animated: false,
+                      });
+                  }}
+                >
+                  {roster.data.slice(0, pageSize).map((r) => (
+                    <NavigationRow
+                      key={r.member_id}
+                      title={
+                        (r.member_name || t('Member')) + ' · ' + r.student_id
+                      }
+                      selected={r.member_id === member}
+                      icon="user"
+                      subtitle={[
+                        r.submission,
+                        r.late && 'Late',
+                        r.grading,
+                        r.modification,
+                      ]
+                        .filter(
+                          (label): label is string =>
+                            typeof label === 'string' && !!label,
+                        )
+                        .map(t)
+                        .join(' · ')}
+                      onPress={() => {
+                        if (member !== r.member_id)
+                          navigation.change(() => setMember(r.member_id));
+                      }}
+                    />
+                  ))}
+                </ScrollView>
+                <Paging
+                  page={page}
+                  count={roster.data.length}
+                  onChange={goToPage}
+                />
+              </>
+            )}
+          </Card>
+        </View>
         {split && !member && (
-          <View style={{ flex: 1.4, minWidth: 0 }}>
+          <View style={{ flex: workspaceWidth >= 1180 ? 2 : 1.4, minWidth: 0 }}>
             <Notice text={t('Select a recipient to review their work.')} />
           </View>
         )}
         {Boolean(member) && (
-          <View style={{ flex: 1.4, minWidth: 0, gap: 12 }}>
+          <View
+            style={{
+              flex: workspaceWidth >= 1180 ? 2 : 1.4,
+              minWidth: 0,
+              gap: 12,
+            }}
+          >
             {!split && (
               <Button
                 title={t('Back to roster')}
@@ -646,14 +688,16 @@ function RosterGrading({
                 onPress={() => navigation.change(() => setMember(''))}
               />
             )}
-            <MemberWork
-              key={member}
-              id={data.assignment.id}
-              member={member}
-              changed={async () => {
-                await Promise.all([roster.refresh(), refresh()]);
-              }}
-            />
+            <ReviewColumns.Provider value={workspaceWidth >= 1180}>
+              <MemberWork
+                key={member}
+                id={data.assignment.id}
+                member={member}
+                changed={async () => {
+                  await Promise.all([roster.refresh(), refresh()]);
+                }}
+              />
+            </ReviewColumns.Provider>
           </View>
         )}
       </View>

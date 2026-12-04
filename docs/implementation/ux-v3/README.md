@@ -31,3 +31,5 @@ CI 的 `browser-baseline` 任务使用锁定版本的 Playwright，保留 `ux-ba
 阶段 1 的当前验收标准、性能口径和回退开关见[查询性能对照](PERFORMANCE_PLAN.md)，会话、权限变化和离线副本行为见[授权边界](SECURITY_REQUIREMENTS.md)。
 
 阶段 2 的工作区、历史和角色入口见 [信息架构](INFORMATION_ARCHITECTURE.md)、[路由与历史](NAVIGATION_SPEC.md) 和 [角色入口与权限](ROLE_EXPERIENCES.md)。
+
+阶段 3 的断点和复用规则见 [响应式壳层](APP_SHELL_SPEC.md)、[页面布局](LAYOUT_SYSTEM.md) 和 [组件复用](COMPONENT_MATRIX.md)。

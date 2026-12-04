@@ -278,6 +278,7 @@ export default function AssignmentRoute() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   return (
     <Screen
+      layout={mode === 'manage' || mode === 'queue' ? 'split' : 'detail'}
       scrollRef={scroll}
       size="workspace"
       title={

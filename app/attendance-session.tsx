@@ -7,7 +7,7 @@ export default function SessionPage() {
   const { id } = useRouteParams('attendance-session');
   const { t } = useLanguage();
   return (
-    <Screen title={t('Attendance session')}>
+    <Screen layout="detail" title={t('Attendance session')}>
       <Access route="attendance-session">
         {(u) =>
           id && /^[0-9a-f-]{36}$/i.test(id) ? (

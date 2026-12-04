@@ -101,7 +101,7 @@ function Feed() {
 export default function Announcements() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Announcements')}>
+    <Screen layout="list" title={t('Announcements')}>
       <Access route="announcements">
         {({ profile }) => <Feed key={profile.id} />}
       </Access>

@@ -5,15 +5,37 @@ import { NavigationRow } from './ui';
 export function AccountLinks({
   identity,
   close,
+  compact = false,
 }: {
   identity: Identity | null;
   close?: () => void;
+  compact?: boolean;
 }) {
   const { t } = useLanguage();
   function go(href: Href) {
     close?.();
     router.push(href);
   }
+  if (compact)
+    return (
+      <>
+        <NavigationRow
+          icon="user"
+          title={t('My profile')}
+          onPress={() => go('/profile')}
+        />
+        <NavigationRow
+          icon="settings"
+          title={t('Settings')}
+          onPress={() => go('/settings')}
+        />
+        <NavigationRow
+          icon="more"
+          title={t('All Tools')}
+          onPress={() => go('/more')}
+        />
+      </>
+    );
   return (
     <>
       <NavigationRow

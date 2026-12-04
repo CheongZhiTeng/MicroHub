@@ -130,6 +130,25 @@ function navigationBrowser({ page, origin, basePath, email }) {
       await wait('/management');
       return protectedRoutes.length;
     },
+    async editor() {
+      await openAndSignIn(
+        '/assignment-editor/?scope=big',
+        '/assignment-editor',
+      );
+      const title = page.getByLabel('Title', { exact: true });
+      await title.fill('Unsaved editor title');
+      const footer = page.getByTestId('editor-actions');
+      for (const width of [390, 820, 1280, 320, 390]) {
+        await page.setViewportSize({ width, height: 700 });
+        await footer
+          .getByRole('button', { name: 'Save draft and preview' })
+          .waitFor();
+        assert.equal(await title.inputValue(), 'Unsaved editor title');
+        const bounds = await footer.boundingBox();
+        assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 700);
+        assert.equal(await page.getByTestId('phone-navigation').count(), 0);
+      }
+    },
     async continuation() {
       await open(
         '/assignment/?id=' + assignment + '&mode=receipt&search=private',

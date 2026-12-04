@@ -1,9 +1,11 @@
+import { EditorActions } from '../../components/layouts/editor-actions';
+import { useContentWidth } from '../../components/layouts/layout-context';
 import { useFormExit } from '../form-exit';
 import { useLanguage } from '../../locales/provider';
 import { uuid } from 'expo';
 import { router } from 'expo-router';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { FileList, FileRuleFields, UploadButton } from './files';
 import { Reveal } from '../../components/motion';
 import {
@@ -142,7 +144,7 @@ export function AssignmentEditor({
     copy ? [] : (initial?.targets ?? []),
   );
   const [settings, setSettings] = useState(false);
-  const desktop = useWindowDimensions().width >= 1024;
+  const desktop = useContentWidth() >= 840;
   const [files, setFiles] = useState(
     copy ? [] : (initial?.files ?? []).filter((f) => f.reference),
   );
@@ -491,28 +493,30 @@ export function AssignmentEditor({
             {t(late ? 'Late submissions accepted' : 'On-time submissions only')}
           </Body>
           <Messages action={action} />
-          <Button
-            title={t(
-              action.error
-                ? 'Retry save and preview'
-                : 'Save draft and preview',
-            )}
-            busy={action.busy}
-            disabled={uploading || groupId === 'unselected'}
-            onPress={save}
-          />
-          {Boolean(action.error) && (
+          <EditorActions>
             <Button
-              title={t('Check saved assignment')}
-              variant="secondary"
-              onPress={() =>
-                router.push({
-                  pathname: '/assignment',
-                  params: { id, mode: 'manage' },
-                })
-              }
+              title={t(
+                action.error
+                  ? 'Retry save and preview'
+                  : 'Save draft and preview',
+              )}
+              busy={action.busy}
+              disabled={uploading || groupId === 'unselected'}
+              onPress={save}
             />
-          )}
+            {Boolean(action.error) && (
+              <Button
+                title={t('Check saved assignment')}
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/assignment',
+                    params: { id, mode: 'manage' },
+                  })
+                }
+              />
+            )}
+          </EditorActions>
         </Card>
       </View>
     </View>

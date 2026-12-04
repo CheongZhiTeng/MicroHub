@@ -11,7 +11,11 @@ export default function AdminPage() {
   const selected = clubSection(section);
   const { t } = useLanguage();
   return (
-    <Screen size="data" title={t('Club administration')}>
+    <Screen
+      layout="administration"
+      size="data"
+      title={t('Club administration')}
+    >
       <View style={{ alignSelf: 'flex-start' }}>
         <Button
           title={t('Back')}

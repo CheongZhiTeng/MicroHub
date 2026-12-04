@@ -5,7 +5,7 @@ import { useLanguage } from '../../src/locales/provider';
 export default function AttendancePage() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Attendance')}>
+    <Screen layout="list" title={t('Attendance')}>
       <Access route="attendance">
         {(u) => (
           <AttendanceOverview

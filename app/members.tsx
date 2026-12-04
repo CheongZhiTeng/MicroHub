@@ -1,3 +1,4 @@
+import { useContentWidth } from '../src/components/layouts/layout-context';
 import { returnToSource } from '../src/navigation/history';
 import { PositionLabels } from '../src/components/position-labels';
 import { memberPositions } from '../src/features/club/positions';
@@ -8,7 +9,7 @@ import {
   type ProfileNames,
 } from '../src/lib/profile-name';
 import { useLanguage } from '../src/locales/provider';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { memberSearchFilter } from '../src/lib/member-search';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -43,7 +44,7 @@ function Directory({
   photos: boolean;
 }) {
   const { t, language } = useLanguage();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const generation = useRef(0);
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -135,7 +136,7 @@ function Directory({
             <Card
               key={member.id}
               style={
-                width >= 1024
+                width >= 840
                   ? {
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -149,7 +150,7 @@ function Directory({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 12,
-                  flex: width >= 1024 ? 1 : undefined,
+                  flex: width >= 840 ? 1 : undefined,
                   minWidth: 0,
                 }}
               >
@@ -202,6 +203,7 @@ export default function Members() {
   const { t } = useLanguage();
   return (
     <Screen
+      layout="list"
       size="data"
       title={t('Member directory')}
       subtitle={t('Your club community')}

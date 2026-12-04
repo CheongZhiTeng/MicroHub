@@ -7,7 +7,11 @@ import { Body, Button, Card, Screen, SectionTitle } from '../src/components/ui';
 export default function Settings() {
   const { t } = useLanguage();
   return (
-    <Screen title={t('Settings')} subtitle={t('Your MicroHub experience.')}>
+    <Screen
+      layout="settings"
+      title={t('Settings')}
+      subtitle={t('Your MicroHub experience.')}
+    >
       <Access route="settings">
         {() => (
           <>

@@ -34,6 +34,8 @@ export default function Editor() {
   const scopes = useHomework('hw_scopes');
   return (
     <Screen
+      layout="editor"
+      wideEditor
       title={
         copy
           ? t('Copy assignment')

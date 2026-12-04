@@ -135,7 +135,10 @@ async function main() {
       { name: 'wide', width: 1440, height: 900 },
       { name: 'full-hd', width: 1920, height: 900 },
     ]) {
-      if (process.env.VISUAL_SIZE && size.name !== process.env.VISUAL_SIZE)
+      if (
+        process.env.VISUAL_SIZE &&
+        !process.env.VISUAL_SIZE.split(',').includes(size.name)
+      )
         continue;
       for (const scheme of ['light', 'dark']) {
         if (process.env.VISUAL_SCHEME && scheme !== process.env.VISUAL_SCHEME)
@@ -625,10 +628,48 @@ async function main() {
           .getByRole('button', { name: 'Meet the members', exact: true })
           .waitFor();
         await snapshot('home');
-        assert.equal(
-          await page.getByTestId('desktop-sidebar').count(),
-          size.width >= 1024 ? 1 : 0,
+        const shellId =
+          size.width >= 1024
+            ? 'desktop-sidebar'
+            : size.width >= 640
+              ? 'tablet-rail'
+              : 'phone-navigation';
+        const primary = page.getByTestId(shellId);
+        assert.deepEqual(
+          await primary
+            .getByRole('link')
+            .evaluateAll((items) =>
+              items.map((item) => item.getAttribute('aria-label')),
+            ),
+          [
+            'Go to Home',
+            'Go to Learning',
+            'Go to Attendance',
+            'Go to Community',
+          ],
         );
+        assert.equal(
+          await primary
+            .getByRole('link', { name: 'Go to Home', exact: true })
+            .getAttribute('aria-current'),
+          'page',
+        );
+        if (size.name === 'phone' && scheme === 'light') {
+          await page.getByRole('link', { name: 'Skip to content' }).focus();
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(
+            () => document.activeElement?.id === 'workspace-main',
+          );
+        }
+        if (size.name === 'desktop') {
+          const width = async () =>
+            Math.round((await primary.boundingBox()).width);
+          assert.equal(await width(), 208);
+          await click('Collapse navigation');
+          assert.equal(await width(), 64);
+          await click('Expand navigation');
+          assert.equal(await width(), 208);
+        }
 
         assert.equal(
           await page
@@ -673,6 +714,13 @@ async function main() {
           await nameField.inputValue(),
           'Alex Draft',
           'profile draft survives breakpoint change',
+        );
+        await page.setViewportSize({ width: 820, height: size.height });
+        await page.getByTestId('tablet-rail').waitFor();
+        assert.equal(
+          await nameField.inputValue(),
+          'Alex Draft',
+          'profile draft survives tablet rail',
         );
         await page.setViewportSize(size);
         await settle();
@@ -758,14 +806,11 @@ async function main() {
             })
             .click();
         }
-        // Native tab items are web links.
-        if (size.width >= 1024) {
-          const links = page.getByTestId('desktop-sidebar').getByRole('link');
-          await links
-            .last()
-            .and(page.getByRole('link', { name: 'Go to All Tools' }))
-            .click();
-        } else await page.getByRole('tab', { name: /All Tools/ }).click();
+        const openTools = async () => {
+          await click('Account menu');
+          await click('All Tools');
+        };
+        await openTools();
         await tool('Settings').waitFor();
         assert.equal(await tool('Administration').count(), 0);
         await snapshot('more');
@@ -777,6 +822,10 @@ async function main() {
         await click('Back to All Tools');
         await tool('Resources').click();
         if (fixture) {
+          await page
+            .getByRole('link', { name: 'Go to Learning', exact: true })
+            .and(page.locator('[aria-current="page"]'))
+            .waitFor();
           const measure = size.name === 'phone' && scheme === 'light';
           const detail = await checkResource({
             page,
@@ -786,11 +835,9 @@ async function main() {
             measureFailures: measure,
             identityReads: () => profileReads,
             goHome: () =>
-              size.width >= 1024
-                ? page
-                    .getByRole('link', { name: 'Go to Home', exact: true })
-                    .click()
-                : page.getByRole('tab', { name: /^Home\b/ }).click(),
+              page
+                .getByRole('link', { name: 'Go to Home', exact: true })
+                .click(),
           });
           evidence.resourceDetails.push({
             width: size.width,
@@ -815,13 +862,10 @@ async function main() {
         await navigation?.member();
         // Role variation is restricted to this browser's intercepted HTTP fixture.
         role = 'admin';
-        if (size.width >= 1024) {
-          const links = page.getByTestId('desktop-sidebar').getByRole('link');
-          await links
-            .last()
-            .and(page.getByRole('link', { name: 'Go to All Tools' }))
-            .click();
-        } else await page.getByRole('tab', { name: /All Tools/ }).click();
+        await openTools();
+        await page
+          .getByRole('link', { name: 'Go to Management', exact: true })
+          .waitFor();
         await tool('Administration').click();
         await page.getByText('Jamie Lee', { exact: true }).waitFor();
         await snapshot('administration');
@@ -915,6 +959,9 @@ async function main() {
           role = 'member';
           await navigation.continuation();
           evidence.navigation.continuation = true;
+          role = 'admin';
+          await navigation.editor();
+          evidence.navigation.editorResize = true;
         }
         await context.close();
         console.log(`Checked ${size.name} ${scheme}`);

@@ -284,7 +284,10 @@ export default function Resources() {
       </Screen>
     );
   return (
-    <Screen title={t('Learning resources')}>
+    <Screen
+      layout={validId ? 'detail' : 'list'}
+      title={t('Learning resources')}
+    >
       <Access route="resources">
         {({ profile }) =>
           validId ? (

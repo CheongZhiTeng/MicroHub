@@ -1,3 +1,4 @@
+import { legacyShell } from '../../src/components/layouts/layout-context';
 import { useLanguage } from '../../src/locales/provider';
 import { MotionPressable } from '../../src/components/motion';
 import {
@@ -76,7 +77,9 @@ export default function TabsLayout() {
         },
         tabBarStyle: {
           display:
-            width >= theme.breakpoint.expanded || !showWork ? 'none' : 'flex',
+            !legacyShell || width >= theme.breakpoint.expanded || !showWork
+              ? 'none'
+              : 'flex',
           backgroundColor: theme.color.surface,
           borderTopColor: theme.color.border,
           borderTopLeftRadius: 24,

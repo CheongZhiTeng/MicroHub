@@ -30,7 +30,15 @@ import { Icon } from './icon';
 import { StudyArt } from './illustrations/campus';
 import { Avatar, Body, Brand, Card, IconButton, SectionTitle } from './ui';
 
-export function ClubHeader({ identity }: { identity: Identity | null }) {
+export function ClubHeader({
+  identity,
+  compact = false,
+  context,
+}: {
+  identity: Identity | null;
+  compact?: boolean;
+  context?: string;
+}) {
   const { t, language } = useLanguage();
   const { theme } = useTheme();
   const styles = makeStyles(theme);
@@ -42,7 +50,7 @@ export function ClubHeader({ identity }: { identity: Identity | null }) {
   } | null>(null);
   return (
     <View style={styles.header}>
-      {identity?.clubLogo && identity.logoOwner && (
+      {!compact && identity?.clubLogo && identity.logoOwner && (
         <Avatar
           name={identity.clubName}
           owner={identity.logoOwner}
@@ -51,8 +59,10 @@ export function ClubHeader({ identity }: { identity: Identity | null }) {
         />
       )}
       <Brand
-        compact={width < theme.breakpoint.medium || !!identity?.clubLogo}
-        subtitle={identity?.clubName ?? 'Your school club'}
+        compact={
+          compact || width < theme.breakpoint.medium || !!identity?.clubLogo
+        }
+        subtitle={context ?? identity?.clubName ?? 'Your school club'}
       />
       {identity?.member && identity.profile.status === 'active' && (
         <IconButton
@@ -80,7 +90,7 @@ export function ClubHeader({ identity }: { identity: Identity | null }) {
             owner={identity?.profile.id}
             version={identity?.profile.avatar_id}
             name={identity ? profileName(identity.profile, language) : ''}
-            size={40}
+            size={compact ? 34 : 40}
           />
         </MotionPressable>
       </View>
@@ -112,6 +122,7 @@ export function ClubHeader({ identity }: { identity: Identity | null }) {
             >
               <AccountLinks
                 identity={identity}
+                compact={compact}
                 close={() => setPosition(null)}
               />
             </ScrollView>
