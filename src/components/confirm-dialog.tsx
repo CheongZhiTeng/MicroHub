@@ -1,6 +1,6 @@
 import { useTheme } from '../theme/provider';
 import { useLanguage } from '../locales/provider';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -37,40 +37,74 @@ export function ConfirmDialog({
 }) {
   const { t } = useLanguage();
   const { theme } = useTheme();
+  const titleId = useId();
+  const trigger = useRef<HTMLElement | null>(null);
   const root = useRef<React.ComponentRef<typeof View>>(null);
   useEffect(() => {
-    if (!visible || Platform.OS !== 'web') return;
-    const previous = document.activeElement as HTMLElement | null;
+    if (Platform.OS !== 'web') return;
+    if (!visible) {
+      const remember = (event: Event) => {
+        if (event.target instanceof HTMLElement) trigger.current = event.target;
+      };
+      document.addEventListener('focusin', remember);
+      document.addEventListener('pointerdown', remember);
+      return () => {
+        document.removeEventListener('focusin', remember);
+        document.removeEventListener('pointerdown', remember);
+      };
+    }
     const container = () => root.current as unknown as HTMLElement | null;
-    const buttons = () =>
+    const controls = () =>
       Array.from(
         container()?.querySelectorAll<HTMLElement>(
-          'input:not(:disabled),textarea:not(:disabled),button:not(:disabled), [role="button"][tabindex="0"], [role="checkbox"][tabindex="0"]:not([aria-disabled="true"])',
+          'button, input, textarea, select, a[href], [tabindex="0"]',
         ) ?? [],
+      ).filter(
+        (item) =>
+          !item.matches(':disabled,[aria-disabled="true"]') &&
+          item.getClientRects().length > 0,
       );
+    let restore: HTMLElement | null = null;
     const timer = requestAnimationFrame(() => {
-      if (!container()?.contains(document.activeElement)) buttons()[0]?.focus();
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !container()?.contains(active)
+      )
+        restore = active;
+      const cancel = container()?.querySelector<HTMLElement>(
+        '[data-testid="dialog-cancel"] button, [data-testid="dialog-cancel"] [role="button"]',
+      );
+      if (!cancel?.matches(':disabled,[aria-disabled="true"]')) cancel?.focus();
+      else controls()[0]?.focus();
     });
-    const handle = (e: KeyboardEvent) => {
-      if (e.key === 'Tab') {
-        const items = buttons();
-        if (items.length === 0) return;
-        const index = items.indexOf(document.activeElement as HTMLElement);
-        const next =
-          index < 0
-            ? e.shiftKey
-              ? items.length - 1
-              : 0
-            : (index + (e.shiftKey ? -1 : 1) + items.length) % items.length;
-        e.preventDefault();
-        items[next]?.focus();
-      }
+    const handle = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = controls();
+      if (!items.length) return;
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const next =
+        index < 0
+          ? event.shiftKey
+            ? items.length - 1
+            : 0
+          : (index + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+      event.preventDefault();
+      items[next]?.focus();
     };
     document.addEventListener('keydown', handle);
     return () => {
       cancelAnimationFrame(timer);
       document.removeEventListener('keydown', handle);
-      previous?.focus();
+      const previous =
+        restore ??
+        trigger.current?.closest<HTMLElement>(
+          'button,[role="button"],a[href],input',
+        );
+      requestAnimationFrame(() => {
+        if (previous?.isConnected) previous.focus();
+      });
     };
   }, [visible]);
   return (
@@ -89,27 +123,38 @@ export function ConfirmDialog({
           backgroundColor: theme.color.overlay,
           justifyContent: 'center',
           alignItems: 'center',
-          padding: 24,
+          padding: 16,
         }}
       >
         <View
           ref={root}
           accessibilityViewIsModal
-          accessibilityRole="alert"
+          role="alertdialog"
+          aria-labelledby={titleId}
+          aria-modal
           style={{ width: '100%', maxWidth: 420, maxHeight: '100%' }}
         >
           <ScrollView keyboardShouldPersistTaps="handled">
             <Reveal key={visible ? 'open' : 'closed'}>
-              <Card>
-                <Heading>{title}</Heading>
+              <Card
+                style={{
+                  backgroundColor: theme.color.surfaceRaised,
+                  borderRadius: theme.componentRadii.dialog,
+                }}
+              >
+                <View nativeID={titleId}>
+                  <Heading>{title}</Heading>
+                </View>
                 {message && <Body>{message}</Body>}
                 {children}
-                <Button
-                  title={cancelTitle ?? t('Cancel')}
-                  variant="ghost"
-                  busy={busy}
-                  onPress={onCancel}
-                />
+                <View testID="dialog-cancel">
+                  <Button
+                    title={cancelTitle ?? t('Cancel')}
+                    variant="ghost"
+                    busy={busy}
+                    onPress={onCancel}
+                  />
+                </View>
                 <Button
                   title={confirmTitle ?? t('Confirm')}
                   disabled={disabled}

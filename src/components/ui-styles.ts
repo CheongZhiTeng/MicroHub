@@ -1,3 +1,4 @@
+import { classicComponent } from './component-variants';
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../theme/tokens';
 
@@ -79,17 +80,19 @@ export const makeStyles = (theme: Theme) =>
     caption: {
       fontFamily: theme.font,
       color: theme.color.muted,
-      fontSize: 12,
-      lineHeight: 19,
+      fontSize: theme.type.label,
+      lineHeight: 20,
     },
     card: {
       backgroundColor: theme.color.surface,
-      padding: 18,
-      borderRadius: theme.radii.card,
-      gap: 14,
+      padding: theme.space.md,
+      borderRadius: classicComponent('panel')
+        ? theme.radii.card
+        : theme.componentRadii.panel,
+      gap: theme.space.inset,
       borderWidth: 1,
       borderColor: theme.color.border,
-      ...theme.shadow,
+      ...(classicComponent('panel') ? theme.shadow : {}),
     },
     creationActions: {
       gap: 12,
@@ -144,10 +147,16 @@ export const makeStyles = (theme: Theme) =>
     },
     loading: { padding: 24 },
     button: {
-      minHeight: theme.target.minimum,
+      maxWidth: '100%',
+      minHeight: classicComponent('button')
+        ? theme.target.minimum
+        : theme.target.control,
+      minWidth: theme.target.minimum,
       flexDirection: 'row',
       gap: 8,
-      borderRadius: theme.radii.control,
+      borderRadius: classicComponent('button')
+        ? theme.radii.control
+        : theme.componentRadii.control,
       paddingVertical: 10,
       paddingHorizontal: 16,
       backgroundColor: theme.color.primary,
@@ -178,14 +187,16 @@ export const makeStyles = (theme: Theme) =>
     label: {
       fontFamily: theme.font,
       color: theme.color.text,
-      fontSize: 13,
+      fontSize: theme.type.label,
       fontWeight: '600',
     },
     input: {
       fontFamily: theme.font,
       borderWidth: 1,
       borderColor: theme.color.borderControl,
-      borderRadius: theme.radii.control,
+      borderRadius: classicComponent('field')
+        ? theme.radii.control
+        : theme.componentRadii.control,
       paddingHorizontal: 14,
       paddingVertical: 12,
       minHeight: theme.target.control,

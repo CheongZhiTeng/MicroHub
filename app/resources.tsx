@@ -18,6 +18,9 @@ import {
   Button,
   Card,
   CreationActions,
+  Toolbar,
+  RowList,
+  ListItem,
   Field,
   NavigationRow,
   Notice,
@@ -75,21 +78,23 @@ function ResourceList() {
           onSubmitEditing={() => submit(input)}
           returnKeyType="search"
         />
-        <Button
-          title={t('Search')}
-          variant="secondary"
-          onPress={() => submit(input)}
-        />
-        {!!(input || search) && (
+        <Toolbar label={t('Search learning resources')}>
           <Button
-            title={t('Clear search')}
-            variant="ghost"
-            onPress={() => {
-              setInput('');
-              submit('');
-            }}
+            title={t('Search')}
+            variant="secondary"
+            onPress={() => submit(input)}
           />
-        )}
+          {!!(input || search) && (
+            <Button
+              title={t('Clear search')}
+              variant="ghost"
+              onPress={() => {
+                setInput('');
+                submit('');
+              }}
+            />
+          )}
+        </Toolbar>
       </Card>
       {!library.data ? (
         <FetchState
@@ -107,22 +112,26 @@ function ResourceList() {
               <Body>{t('No resources on this page.')}</Body>
             </Card>
           )}
-          {library.data.items.slice(0, 20).map((item) => (
-            <Card key={item.id}>
-              <Badge label={item.group_name ?? t('Big class')} />
-              <NavigationRow
-                title={item.title}
-                icon="book"
-                onPress={() =>
-                  router.push({
-                    pathname: '/resources',
-                    params: { id: item.id },
-                  })
-                }
-              />
-              {!!item.description && <Body>{item.description}</Body>}
-            </Card>
-          ))}
+          {library.data.items.length > 0 && (
+            <RowList>
+              {library.data.items.slice(0, 20).map((item) => (
+                <ListItem key={item.id}>
+                  <Badge label={item.group_name ?? t('Big class')} />
+                  <NavigationRow
+                    title={item.title}
+                    icon="book"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/resources',
+                        params: { id: item.id },
+                      })
+                    }
+                  />
+                  {!!item.description && <Body>{item.description}</Body>}
+                </ListItem>
+              ))}
+            </RowList>
+          )}
           <Paging
             page={page}
             count={library.data.items.length}

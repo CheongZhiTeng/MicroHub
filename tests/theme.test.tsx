@@ -88,6 +88,10 @@ test.each([theme, darkTheme])(
   ({ color }) => {
     const pairs: [string, string, number][] = [
       [color.borderControl, color.surface, 3],
+      [color.focus, color.surface, 3],
+      [color.text, color.surfaceRaised, 4.5],
+      [color.text, color.selected, 4.5],
+      [color.pendingText, color.pendingSurface, 4.5],
       [color.onPrimary, color.primary, 4.5],
       [color.onPrimary, color.primaryPressed, 4.5],
       [color.disabledText, color.disabledSurface, 4.5],

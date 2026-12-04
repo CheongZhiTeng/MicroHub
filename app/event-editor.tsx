@@ -1,3 +1,4 @@
+import { DateTimeField } from '../src/components/date-time-field';
 import { EditorActions } from '../src/components/layouts/editor-actions';
 import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { useReach, initialScope, publishLabel } from '../src/features/daily';
@@ -107,17 +108,15 @@ function EventForm({
         maxLength={160}
         onChangeText={(title) => setEvent({ ...event, title })}
       />
-      <Field
+      <DateTimeField
         label={t('Starts (MYT)')}
         value={start}
         onChangeText={setStart}
-        hint="YYYY-MM-DD HH:mm"
       />
-      <Field
+      <DateTimeField
         label={t('Ends (MYT)')}
         value={end}
         onChangeText={setEnd}
-        hint="YYYY-MM-DD HH:mm"
       />
       <Field
         label={t('Location')}

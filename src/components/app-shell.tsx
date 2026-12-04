@@ -104,6 +104,22 @@ function ResponsiveShell({ children }: PropsWithChildren) {
     () => ({ width: contentWidth, active, workspace, bottomNavigation }),
     [contentWidth, active, workspace, bottomNavigation],
   );
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !active) return;
+    const frame = requestAnimationFrame(() => {
+      const main = document.getElementById('workspace-main');
+      const headings = [
+        ...(main?.querySelectorAll<HTMLElement>(
+          '[data-testid="screen-title"]',
+        ) ?? []),
+      ];
+      headings
+        .reverse()
+        .find((item) => item.getClientRects().length > 0)
+        ?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, active]);
   const entries = primary.filter(
     (id) => id !== 'management' || identity?.role !== 'member',
   );

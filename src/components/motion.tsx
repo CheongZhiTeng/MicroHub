@@ -143,7 +143,7 @@ export function MotionPressable({
     }
     animation.current = Animated.timing(scale, {
       toValue,
-      duration: toValue === 1 ? 160 : 90,
+      duration: toValue === 1 ? theme.motion.release : theme.motion.press,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== 'web',
     });

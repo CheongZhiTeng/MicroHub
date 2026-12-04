@@ -169,6 +169,8 @@ export function ScreenFrame({
                 >
                   <View style={styles.heroCopy}>
                     <Text
+                      testID="screen-title"
+                      tabIndex={Platform.OS === 'web' ? -1 : undefined}
                       accessibilityRole="header"
                       style={[
                         styles.title,

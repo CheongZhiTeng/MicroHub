@@ -1,3 +1,4 @@
+import { DateTimeField } from '../../components/date-time-field';
 import { EditorActions } from '../../components/layouts/editor-actions';
 import { useContentWidth } from '../../components/layouts/layout-context';
 import { useFormExit } from '../form-exit';
@@ -419,12 +420,10 @@ export function AssignmentEditor({
         </Card>
         <Card>
           <SectionTitle icon="calendar">{t('Deadline')}</SectionTitle>
-          <Field
+          <DateTimeField
             label={t('Deadline (Malaysia time)')}
             value={due}
             onChangeText={setDue}
-            hint="YYYY-MM-DD HH:mm"
-            autoCapitalize="none"
           />
           <Button
             title={t(

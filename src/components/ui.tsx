@@ -1,3 +1,4 @@
+import { classicComponent } from './component-variants';
 import { ScreenFrame, type ScreenProps } from './layouts/screen-frame';
 import { makeStyles } from './ui-styles';
 import { Link, type Href } from 'expo-router';
@@ -7,6 +8,7 @@ import { client } from '../lib/supabase';
 import {
   useEffect,
   useRef,
+  useId,
   useState,
   type PropsWithChildren,
   type Ref,
@@ -79,7 +81,7 @@ export function LanguageToggle() {
     />
   );
 }
-export function Card({
+export function Panel({
   children,
   style,
   delay = 0,
@@ -92,6 +94,64 @@ export function Card({
     </Reveal>
   );
 }
+// Existing screens retain their Card entry point during migration.
+export const Card = Panel;
+
+export function Toolbar({
+  children,
+  label,
+}: PropsWithChildren<{ label: string }>) {
+  const { theme } = useTheme();
+  return (
+    <View
+      accessibilityRole="toolbar"
+      accessibilityLabel={label}
+      style={{
+        flexDirection: classicComponent('toolbar') ? 'column' : 'row',
+        flexWrap: 'wrap',
+        gap: theme.space.sm,
+        alignItems: 'flex-start',
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+export function RowList({ children }: PropsWithChildren) {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: theme.color.surface,
+        borderColor: theme.color.border,
+        borderWidth: 1,
+        borderRadius: theme.componentRadii.panel,
+        overflow: 'hidden',
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+export function ListItem({ children }: PropsWithChildren) {
+  const { theme } = useTheme();
+  return (
+    <View
+      style={{
+        paddingHorizontal: theme.space.md,
+        paddingBottom: theme.space.sm,
+        borderBottomColor: theme.color.border,
+        borderBottomWidth: 1,
+        gap: theme.space.xs,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 export function CreationActions({ children }: PropsWithChildren) {
   const { theme } = useTheme();
   return <View style={makeStyles(theme).creationActions}>{children}</View>;
@@ -243,24 +303,26 @@ export function Notice({
   error = false,
   tone = 'info',
 }: {
-  tone?: 'info' | 'success' | 'warning';
+  tone?: 'info' | 'success' | 'warning' | 'pending' | 'danger';
   text: string;
   error?: boolean;
 }) {
   const { t } = useLanguage();
   const { theme } = useTheme();
   const styles = makeStyles(theme);
+  const danger = error || tone === 'danger';
+  const palette = tone === 'danger' ? 'info' : tone;
   return (
     <Text
-      accessibilityRole={error ? 'alert' : 'text'}
-      accessibilityLiveRegion="polite"
+      accessibilityRole={danger ? 'alert' : 'text'}
+      accessibilityLiveRegion={danger ? 'assertive' : 'polite'}
       style={[
         styles.notice,
         {
-          color: theme.color[`${tone}Text`],
-          backgroundColor: theme.color[`${tone}Surface`],
+          color: theme.color[`${palette}Text`],
+          backgroundColor: theme.color[`${palette}Surface`],
         },
-        error && styles.error,
+        danger && styles.error,
       ]}
     >
       {t(text)}
@@ -336,6 +398,11 @@ export function Button({
           },
         secondary && styles.secondary,
         quiet && styles.quiet,
+        !classicComponent('button') &&
+          (secondary || quiet) &&
+          (hovered || pressed) &&
+          !disabled &&
+          !busy && { backgroundColor: theme.color.subtle },
         (busy || disabled) && { backgroundColor: theme.color.disabledSurface },
       ]}
     >
@@ -365,7 +432,7 @@ export function Button({
           (disabled || busy) && { color: theme.color.disabledText },
         ]}
       >
-        {busy ? t('Please wait…') : title}
+        {busy && classicComponent('button') ? t('Please wait…') : title}
       </Text>
     </MotionPressable>
   );
@@ -447,6 +514,7 @@ export function Field({
   hint?: string;
   error?: string;
 }) {
+  const id = useId();
   const [focused, setFocused] = useState(false);
   const { theme } = useTheme();
   const styles = makeStyles(theme);
@@ -457,6 +525,12 @@ export function Field({
         {...props}
         ref={inputRef}
         accessibilityLabel={label}
+        aria-invalid={error && !classicComponent('field') ? true : undefined}
+        aria-describedby={
+          [error && id + '-error', hint && id + '-hint']
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
         placeholderTextColor={theme.color.muted}
         onFocus={(event) => {
           setFocused(true);
@@ -474,8 +548,16 @@ export function Field({
           style,
         ]}
       />
-      {Boolean(error) && <Notice text={error!} error />}
-      {Boolean(hint) && <Text style={styles.caption}>{hint}</Text>}
+      {error && (
+        <View nativeID={id + '-error'}>
+          <Notice text={error} error />
+        </View>
+      )}
+      {hint && (
+        <Text nativeID={id + '-hint'} style={styles.caption}>
+          {hint}
+        </Text>
+      )}
     </View>
   );
 }

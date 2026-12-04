@@ -1,3 +1,4 @@
+import { classicComponent } from '../component-variants';
 import {
   createContext,
   useContext,
@@ -17,7 +18,9 @@ export function EditorActionHost({ children }: PropsWithChildren) {
   const [actions, setActions] = useState<ReactNode>(null);
   const { theme } = useTheme();
   return (
-    <EditorActionSlot.Provider value={setActions}>
+    <EditorActionSlot.Provider
+      value={classicComponent('actions') ? null : setActions}
+    >
       {children}
       {actions && (
         <View
@@ -26,11 +29,11 @@ export function EditorActionHost({ children }: PropsWithChildren) {
             flexDirection: 'row',
             flexWrap: 'wrap',
             justifyContent: 'center',
-            gap: 6,
+            gap: theme.space.sm,
             backgroundColor: theme.color.surface,
             borderTopWidth: 1,
             borderColor: theme.color.border,
-            padding: 8,
+            padding: theme.space.sm,
           }}
         >
           {actions}
