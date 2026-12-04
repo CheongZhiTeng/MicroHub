@@ -1,3 +1,4 @@
+import { Today } from '../../src/features/home/today';
 import { PositionLabels } from '../../src/components/position-labels';
 import { useMemberPositions } from '../../src/features/club/positions';
 import { hasBilingualNames, profileName } from '../../src/lib/profile-name';
@@ -32,6 +33,7 @@ export default function Home() {
       ? identity.profile.id
       : undefined,
   );
+  const legacyHome = process.env.EXPO_PUBLIC_HOME_V2 === '1';
   const name = identity ? profileName(identity.profile, language) : '';
   const { busy, start, finish } = useBusy();
   const [message, setMessage] = useState('');
@@ -146,7 +148,19 @@ export default function Home() {
               </Card>
             ) : (
               <>
-                <ClubOverview teach={identity.role === 'super_admin'} />
+                {legacyHome ? (
+                  <ClubOverview teach={identity.role === 'super_admin'} />
+                ) : (
+                  <Today
+                    key={JSON.stringify([
+                      identity.profile.id,
+                      identity.role,
+                      identity.office,
+                    ])}
+                    identity={identity}
+                  />
+                )}
+
                 <IdentityStats identity={identity} />
                 <Card>
                   <Heading>{t('Your community')}</Heading>
@@ -155,7 +169,7 @@ export default function Home() {
                     title={t('Meet the members')}
                     onPress={() => router.push('/members')}
                   />
-                  {identity.role !== 'member' && (
+                  {legacyHome && identity.role !== 'member' && (
                     <NavigationRow
                       icon="shield"
                       title={t('Review membership applications')}

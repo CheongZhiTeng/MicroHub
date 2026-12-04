@@ -35,3 +35,5 @@ CI 的 `browser-baseline` 任务使用锁定版本的 Playwright，保留 `ux-ba
 阶段 3 的断点和复用规则见 [响应式壳层](APP_SHELL_SPEC.md)、[页面布局](LAYOUT_SYSTEM.md) 和 [组件复用](COMPONENT_MATRIX.md)。
 
 阶段 4 的组件与样册见 [V3 设计系统](DESIGN_SYSTEM_V3.md) 和 [基础交互](INTERACTION_PATTERNS.md)。
+
+阶段 5 的首页队列和回退方式见 [今日首页](screens/HOME.md)。

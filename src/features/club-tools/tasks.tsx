@@ -217,7 +217,7 @@ function TaskCard({
   );
 }
 
-export function TaskBoard() {
+export function TaskBoard({ target }: { target?: string } = {}) {
   const { t } = useLanguage();
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -227,6 +227,16 @@ export function TaskBoard() {
       <FetchState error={board.error && t(board.error)} retry={board.refresh} />
     );
   const { items, manage } = board.data;
+  if (target) {
+    const task = items.slice(0, 20).find((item) => item.id === target);
+    return task ? (
+      <TaskCard task={task} refresh={board.refresh} />
+    ) : (
+      <EmptyTool>
+        {t('This task is unavailable. Open the task board for current tasks.')}
+      </EmptyTool>
+    );
+  }
   if (editing && manage)
     return (
       <TaskEditor

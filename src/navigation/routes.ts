@@ -234,7 +234,7 @@ export const routes = {
     'announcement',
     'account',
     '/community',
-    { section: oneOf('polls', 'tasks', 'rewards', 'privacy') },
+    { section: oneOf('polls', 'tasks', 'rewards', 'privacy'), id: uuid },
   ),
   notifications: route(
     '/notifications',

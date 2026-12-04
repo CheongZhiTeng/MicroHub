@@ -1,5 +1,4 @@
-import { returnToSource } from '../src/navigation/history';
-import { useLocalSearchParams } from 'expo-router';
+import { returnToSource, useRouteParams } from '../src/navigation/history';
 import {
   Badge,
   Body,
@@ -71,7 +70,7 @@ const panels = {
 };
 export default function ClubTools() {
   const { t } = useLanguage();
-  const route = useLocalSearchParams<{ section?: string }>();
+  const route = useRouteParams('club-tools');
   const section: ToolSection =
     route.section === 'tasks' ||
     route.section === 'rewards' ||
@@ -87,7 +86,13 @@ export default function ClubTools() {
       title={t(titles[section])}
     >
       <Access member={section !== 'privacy'} route="club-tools">
-        {({ profile }) => <Panel key={profile.id + section} />}
+        {({ profile }) =>
+          section === 'tasks' ? (
+            <TaskBoard key={profile.id + (route.id ?? '')} target={route.id} />
+          ) : (
+            <Panel key={profile.id + section} />
+          )
+        }
       </Access>
       <Button
         title={t('Back')}

@@ -2,6 +2,8 @@
 const assert = require('node:assert/strict');
 const { Buffer } = require('node:buffer');
 
+const committeeTask = '10000000-0000-4000-8000-00000000000a';
+const committeeTitle = 'Prepare the club agenda';
 const attendanceSession = '10000000-0000-4000-8000-000000000009';
 const group = '10000000-0000-4000-8000-000000000001';
 const teacher = '10000000-0000-4000-8000-000000000004';
@@ -113,6 +115,11 @@ async function createFixture() {
       attendanceSession,
       group,
     ]);
+    await value(
+      admin,
+      "v2_assign($1,$2,$3,'Prepare the agenda for the next meeting.',now()+interval '2 days')",
+      [committeeTask, alice, committeeTitle],
+    );
     return {
       close: () => db.close(),
       navigationRead: (name, params) => {
@@ -181,6 +188,8 @@ async function createFixture() {
 
 module.exports = {
   createFixture,
+  committeeTask,
+  committeeTitle,
   attendanceSession,
   resource,
   resourceTitle,

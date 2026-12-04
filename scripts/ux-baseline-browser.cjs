@@ -7,6 +7,8 @@ const {
   filename,
   assignment,
   assignmentTitle,
+  committeeTask,
+  committeeTitle,
   answer,
 } = require('./ux-baseline-fixture.cjs');
 
@@ -203,7 +205,9 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
       .click();
   controls.homework = true;
   try {
-    await click('Assignment workspace');
+    await page
+      .getByRole('link', { name: 'Assignment workspace', exact: true })
+      .click();
     await row.waitFor();
     const search = page.getByRole('textbox', {
       name: 'Search assignments',
@@ -226,14 +230,16 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
     await title.waitFor();
     const started = performance.now();
     const home = page.url();
-    await click('Assignment workspace');
-    await page.waitForURL((url) => /\/homework\/?$/.test(url.pathname));
-    const list = page.url();
-    await row.click();
+    await page
+      .getByRole('link', {
+        name: assignmentTitle + ' · Submit homework',
+        exact: true,
+      })
+      .click();
     await page.waitForURL((url) => url.searchParams.get('id') === assignment);
     const detailUrl = page.url();
-    const activationRoutes = Number(list !== home) + Number(detailUrl !== list);
-    assert.equal(activationRoutes, 2);
+    const activationRoutes = Number(detailUrl !== home);
+    assert.equal(activationRoutes, 1);
     const response = page.getByRole('textbox', {
       name: 'Your response',
       exact: true,
@@ -261,9 +267,23 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
     const scriptedElapsedMs = Math.round(performance.now() - started);
     await snapshot('homework-receipt');
     await click('Back to assignments');
-    await leaveAssignments();
+    await page.getByRole('heading', { name: 'My actions' }).waitFor();
+    await page
+      .getByRole('link', {
+        name: committeeTitle + ' · Open committee task',
+        exact: true,
+      })
+      .click();
+    await page.waitForURL(
+      (url) => url.searchParams.get('id') === committeeTask,
+    );
+    await page
+      .getByText('Prepare the agenda for the next meeting.', { exact: true })
+      .waitFor();
+    await click('Back');
+    await page.getByRole('heading', { name: 'My actions' }).waitFor();
     return {
-      homeToAssignment: { activations: 2, routeChanges: activationRoutes },
+      homeToAssignment: { activations: 1, routeChanges: activationRoutes },
       submission: {
         activations: 2,
         routeChangesBeforeReceipt: 0,

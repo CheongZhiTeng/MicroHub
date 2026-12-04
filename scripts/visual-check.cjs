@@ -234,7 +234,7 @@ async function main() {
                 route.request().postDataJSON(),
               );
             } else if (
-              controls.navigation &&
+              (controls.navigation || name === 'v2_board') &&
               ['attendance_panel', 'group_workspace', 'v2_board'].includes(name)
             ) {
               body = await fixture.navigationRead(
@@ -334,6 +334,12 @@ async function main() {
         const tool = (name) =>
           page
             .getByTestId('screen-content')
+            .filter({
+              has: page.getByRole('heading', {
+                name: 'All Tools',
+                exact: true,
+              }),
+            })
             .getByRole('link', { name, exact: true });
         const settle = () =>
           page.waitForFunction(() => {
@@ -745,7 +751,9 @@ async function main() {
         await page.getByText('Alex Tan', { exact: true }).waitFor();
         await snapshot('members');
         await click('Back');
-        await click('Assignment workspace');
+        await page
+          .getByRole('link', { name: 'Assignment workspace', exact: true })
+          .click();
         if (legacyProfile) {
           await page
             .getByRole('alert')
@@ -774,7 +782,12 @@ async function main() {
               : 'Homework reminders',
           ],
         ]) {
-          await click(button);
+          if (button === 'Notifications') await click(button);
+          else
+            await page
+              .getByTestId('screen-content')
+              .getByRole('link', { name: button, exact: true })
+              .click();
           if (legacyProfile && button === 'Notifications')
             await page
               .getByRole('alert')
