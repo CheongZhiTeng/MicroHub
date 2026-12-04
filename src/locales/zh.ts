@@ -3,6 +3,7 @@ export const zh: Readonly<Record<string, string>> = {
   'Choose date and time': '选择日期和时间',
   'Provide a descriptive title so students can find the resource when they search.':
     '请输入能准确说明内容的标题，方便学生搜索并找到这份学习资料。',
+  'Assignment actions': '作业操作',
   'Main navigation': '主导航',
   'Expand navigation': '展开导航',
   'Collapse navigation': '折叠导航',

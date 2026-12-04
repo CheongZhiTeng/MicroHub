@@ -445,6 +445,7 @@ export function NavigationRow({
   selected,
   onPress,
   href,
+  nativeID,
 }: {
   title: string;
   subtitle?: string;
@@ -453,11 +454,13 @@ export function NavigationRow({
   selected?: boolean;
   onPress?: () => void;
   href?: Href;
+  nativeID?: string;
 }) {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   const content = (
     <MotionPressable
+      nativeID={nativeID}
       accessibilityRole={href ? 'link' : 'button'}
       accessibilityLabel={action ? title + ' · ' + action : title}
       aria-pressed={selected}

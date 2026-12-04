@@ -16,7 +16,7 @@ export type Edit = {
 // Preserve unacknowledged typing through navigation or a transient network
 // failure. Only the signed-in account's in-memory copy survives a screen remount.
 const Unsaved = createContext<Map<string, Edit> | null>(null);
-type AssignmentListPosition = { search: string; offset: number };
+type AssignmentListPosition = { search: string; offset: number; row: string };
 
 const ListPositions = createContext<Map<string, AssignmentListPosition> | null>(
   null,

@@ -7,7 +7,7 @@ import { routeHref } from '../../navigation/routes';
 import { useSearch } from '../query/use-search';
 import { useLanguage } from '../../locales/provider';
 import { router, useFocusEffect, useRoute } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { Access } from '../access';
 import { useListPositions } from './unsaved';
 import { useCallback, useEffect, useRef } from 'react';
@@ -19,6 +19,9 @@ import {
   Field,
   NavigationRow,
   Screen,
+  ListItem,
+  RowList,
+  Toolbar,
 } from '../../components/ui';
 import { type Identity } from '../identity';
 import { useHomework, useAssignmentList, pageSize } from './api';
@@ -97,21 +100,30 @@ function AssignmentList({
   );
   const searchField = useSearch(initial?.search ?? '', setPage);
   const search = searchField.search;
-  const restore = useRef<number | undefined>(undefined);
+  const restore =
+    useRef<ReturnType<NonNullable<typeof positions>['get']>>(undefined);
   const frame = useRef<number | undefined>(undefined);
+  const rowId = useCallback(
+    (id: string) => 'assignment-' + routeKey + '-' + id,
+    [routeKey],
+  );
   const restoreScroll = useCallback(() => {
     if (restore.current === undefined) return;
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
       if (restore.current !== undefined && scroll.current) {
-        scroll.current.scrollTo({ y: restore.current, animated: false });
+        scroll.current.scrollTo({ y: restore.current.offset, animated: false });
+        if (Platform.OS === 'web')
+          document
+            .getElementById(rowId(restore.current.row))
+            ?.focus({ preventScroll: true });
         restore.current = undefined;
       }
     });
-  }, [scroll]);
+  }, [scroll, rowId]);
   useFocusEffect(
     useCallback(() => {
-      restore.current = positions?.get(key)?.offset;
+      restore.current = positions?.get(key);
       positions?.delete(key);
       return () => {
         if (frame.current !== undefined) cancelAnimationFrame(frame.current);
@@ -133,6 +145,9 @@ function AssignmentList({
     if (page > 0 && !rows.updating && !rows.error && rows.data?.length === 0)
       setPage(page - 1);
   }, [page, rows.updating, rows.error, rows.data, setPage]);
+  const compactRows = process.env.EXPO_PUBLIC_ASSIGNMENT_LIST_V2 !== '1';
+  const Rows = compactRows ? RowList : View;
+  const Row = compactRows ? ListItem : Card;
   const change = (filter: string) => update({ filter, page: '0' });
   function next(row: NonNullable<typeof rows.data>[number]) {
     if (staff)
@@ -231,11 +246,13 @@ function AssignmentList({
           value={filter}
           onChange={change}
         />
-        <Button
-          title={t('Refresh assignments')}
-          onPress={rows.refresh}
-          variant="ghost"
-        />
+        <Toolbar label={t('Assignment actions')}>
+          <Button
+            title={t('Refresh assignments')}
+            onPress={rows.refresh}
+            variant="ghost"
+          />
+        </Toolbar>
       </Card>
       {rows.data === undefined ? (
         <FetchState error={rows.error} retry={rows.refresh} />
@@ -256,59 +273,68 @@ function AssignmentList({
               </Body>
             </Card>
           )}
-          {rows.data.slice(0, pageSize).map((row) => (
-            <Card key={row.id}>
-              <NavigationRow
-                icon="homework"
-                title={row.title}
-                action={next(row)}
-                subtitle={
-                  (row.group_name ?? t('Big class')) +
-                  ' · ' +
-                  t('Due ') +
-                  dueLabel(row.due_at) +
-                  ' · ' +
-                  (staff
-                    ? t(row.lifecycle)
-                    : [
-                        row.submission,
-                        row.late && 'Late',
-                        row.grading,
-                        row.modification,
-                      ]
-                        .flatMap((value) => (value ? [t(value)] : []))
-                        .join(' · ')) +
-                  (row.blocked &&
-                  (!row.latest ||
-                    row.modification === 'Revision requested' ||
-                    row.detached ||
-                    row.submission === 'Excused')
-                    ? ' · ' + t(row.blocked)
-                    : '')
-                }
-                onPress={() => {
-                  positions?.set(key, { search, offset: offset.current });
-                  router.push({
-                    pathname: '/assignment',
-                    params: {
-                      id: row.id,
-                      mode: staff
-                        ? row.pending
-                          ? 'queue'
-                          : 'manage'
-                        : row.latest &&
-                            !(
-                              row.modification === 'Revision requested' &&
-                              !row.blocked
-                            )
-                          ? 'receipt'
-                          : 'mine',
-                    },
-                  });
-                }}
-              />
-            </Card>
-          ))}
+          {rows.data.length > 0 && (
+            <Rows>
+              {rows.data.slice(0, pageSize).map((row) => (
+                <Row key={row.id}>
+                  <NavigationRow
+                    nativeID={rowId(row.id)}
+                    icon="homework"
+                    title={row.title}
+                    action={next(row)}
+                    subtitle={
+                      (row.group_name ?? t('Big class')) +
+                      ' · ' +
+                      t('Due ') +
+                      dueLabel(row.due_at) +
+                      ' · ' +
+                      (staff
+                        ? t(row.lifecycle)
+                        : [
+                            row.submission,
+                            row.late && 'Late',
+                            row.grading,
+                            row.modification,
+                          ]
+                            .flatMap((value) => (value ? [t(value)] : []))
+                            .join(' · ')) +
+                      (row.blocked &&
+                      (!row.latest ||
+                        row.modification === 'Revision requested' ||
+                        row.detached ||
+                        row.submission === 'Excused')
+                        ? ' · ' + t(row.blocked)
+                        : '')
+                    }
+                    onPress={() => {
+                      positions?.set(key, {
+                        search,
+                        offset: offset.current,
+                        row: row.id,
+                      });
+                      router.push({
+                        pathname: '/assignment',
+                        params: {
+                          id: row.id,
+                          mode: staff
+                            ? row.pending
+                              ? 'queue'
+                              : 'manage'
+                            : row.latest &&
+                                !(
+                                  row.modification === 'Revision requested' &&
+                                  !row.blocked
+                                )
+                              ? 'receipt'
+                              : 'mine',
+                        },
+                      });
+                    }}
+                  />
+                </Row>
+              ))}
+            </Rows>
+          )}
           <Paging page={page} count={rows.data.length} onChange={setPage} />
         </View>
       )}
