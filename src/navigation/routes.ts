@@ -137,7 +137,7 @@ export const routes = {
     'book',
     'member',
     '/resources',
-    { id: uuid },
+    { id: uuid, scope },
   ),
   attendance: route(
     '/attendance',

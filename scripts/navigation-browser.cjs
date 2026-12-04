@@ -149,6 +149,51 @@ function navigationBrowser({ page, origin, basePath, email }) {
         assert.equal(await page.getByTestId('phone-navigation').count(), 0);
       }
     },
+    async authorAndGrader(fixture) {
+      const editor = page.url();
+      await button('Review publication').click();
+      await heading('Student preview').waitFor();
+      assert.equal(
+        page.url(),
+        editor,
+        'publication review stays in the editor',
+      );
+      await button('Continue editing').click();
+      assert.equal(
+        await page.getByLabel('Title', { exact: true }).inputValue(),
+        'Unsaved editor title',
+      );
+      await button('Review publication').click();
+      const publish = page.getByRole('button', {
+        name: /^Publish to Big class · [0-9]+ people$/,
+      });
+      await publish.click();
+      await wait('/assignment');
+      const id = new URL(page.url()).searchParams.get('id');
+      assert.ok(id);
+      await fixture.seedGrading(id);
+      await openAndSignIn(
+        '/assignment/?id=' + id + '&mode=queue',
+        '/assignment',
+      );
+      const feedback = page.getByLabel('Private feedback', { exact: true });
+      for (const text of [
+        'First returned feedback',
+        'Second returned feedback',
+      ]) {
+        await feedback.fill(text);
+        await button('Return and continue').click();
+        await button('Confirm return').click();
+        if (text === 'First returned feedback')
+          await page
+            .getByText('Second sample answer', { exact: true })
+            .waitFor();
+      }
+      await page.getByText('No more work to grade.', { exact: true }).waitFor();
+      await fixture.verifyGrading(id);
+      assert.equal(new URL(page.url()).searchParams.get('mode'), 'queue');
+      return true;
+    },
     async continuation() {
       await open(
         '/assignment/?id=' + assignment + '&mode=receipt&search=private',

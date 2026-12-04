@@ -68,6 +68,22 @@ function ResourceList() {
                 icon="book"
                 onPress={() => router.push('/resource-editor')}
               />
+
+              {process.env.EXPO_PUBLIC_RESOURCE_SCOPE_V2 !== '1' &&
+                library.data.groups.map((group) => (
+                  <NavigationRow
+                    key={group.id}
+                    title={t('New resource for {group}').replace(
+                      '{group}',
+                      group.name,
+                    )}
+                    icon="book"
+                    href={{
+                      pathname: '/resource-editor',
+                      params: { scope: group.id },
+                    }}
+                  />
+                ))}
             </CreationActions>
           )}
         <Field

@@ -416,7 +416,10 @@ function ReviewQueue({ id }: { id: string }) {
   if (!first) return <Notice text={t('No more work to grade.')} />;
   return (
     <>
-      <Heading>
+      <Heading
+        key={first.version_id}
+        focus={process.env.EXPO_PUBLIC_GRADING_TOOLS_V2 !== '1'}
+      >
         {t('Review')} {done + 1} / {done + list.data.length}
       </Heading>
       <MemberWork

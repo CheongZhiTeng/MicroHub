@@ -1,3 +1,4 @@
+import { DisclosurePanel } from '../src/components/disclosure-panel';
 import { DraftPreview } from '../src/features/homework/publish-preview';
 import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { Discussion } from '../src/features/homework/discussion';
@@ -7,7 +8,11 @@ import { useLanguage } from '../src/locales/provider';
 import { router } from 'expo-router';
 import { Button, Notice, Screen } from '../src/components/ui';
 import { Access } from '../src/features/access';
-import { useHomework, useHomeworkAction } from '../src/features/homework/api';
+import {
+  useHomework,
+  useHomeworkAction,
+  type Detail,
+} from '../src/features/homework/api';
 import {
   Brief,
   FetchState,
@@ -20,6 +25,30 @@ import { Grading } from '../src/features/homework/grading';
 import { AssignmentActions } from '../src/features/homework/maintenance';
 import { FileList, FilePanel } from '../src/features/homework/files';
 import { Reports, ChangeHistory } from '../src/features/homework/operations';
+function TeachingTools({
+  data,
+  refresh,
+}: {
+  data: Detail;
+  refresh: () => Promise<void>;
+}) {
+  const a = data.assignment;
+  return (
+    <>
+      {a.file_limit !== undefined && a.lifecycle !== 'draft' && (
+        <>
+          <Reports a={a} refresh={refresh} />
+          <ChangeHistory id={a.id} />
+        </>
+      )}
+      {data.can_manage && (
+        <PolicyEditor key={a.revision} assignment={a} refresh={refresh} />
+      )}
+      <AssignmentActions assignment={a} refresh={refresh} />
+    </>
+  );
+}
+
 function Workspace({
   id,
   mode,
@@ -117,28 +146,19 @@ function Workspace({
           refresh={result.refresh}
         />
       )}
-      {a.file_limit !== undefined && (
-        <>
-          {manage && a.lifecycle !== 'draft' && (
-            <>
-              <Reports a={a} refresh={result.refresh} />
-              <ChangeHistory id={a.id} />
-            </>
-          )}
-          {a.lifecycle !== 'draft' && !data.status?.detached && (
-            <Discussion a={a} />
-          )}
-        </>
-      )}
-      {manage && data.can_manage && (
-        <PolicyEditor
-          key={a.revision}
-          assignment={a}
-          refresh={result.refresh}
-        />
-      )}
+      {manage &&
+        (process.env.EXPO_PUBLIC_GRADING_TOOLS_V2 === '1' ||
+        a.lifecycle === 'draft' ? (
+          <TeachingTools data={data} refresh={result.refresh} />
+        ) : (
+          <DisclosurePanel title={t('Teaching tools')}>
+            <TeachingTools data={data} refresh={result.refresh} />
+          </DisclosurePanel>
+        ))}
+      {a.file_limit !== undefined &&
+        a.lifecycle !== 'draft' &&
+        !data.status?.detached && <Discussion a={a} />}
       <Messages action={action} />
-      {manage && <AssignmentActions assignment={a} refresh={result.refresh} />}
       <Button
         title={t('Refresh assignment')}
         variant="ghost"

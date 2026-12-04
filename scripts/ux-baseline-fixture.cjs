@@ -1,5 +1,6 @@
 // Disposable data and an explicit RPC bridge. Auth HTTP remains synthetic.
 const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
 const { Buffer } = require('node:buffer');
 
 const committeeTask = '10000000-0000-4000-8000-00000000000a';
@@ -146,6 +147,45 @@ async function createFixture() {
           body.p_id,
           body.p_revision,
         ]),
+      async teacherRpc(name, body) {
+        const args = Object.entries(body).map(([key, value]) => [key, value]);
+        const call =
+          name +
+          '(' +
+          args.map(([key], i) => key + ' => $' + (i + 1)).join(',') +
+          ')';
+        if (name === 'daily_queue')
+          return as(
+            admin,
+            'select * from ' + call,
+            args.map(([, value]) => value),
+          );
+        return value(
+          admin,
+          call,
+          args.map(([, value]) => value),
+        );
+      },
+      async seedGrading(id) {
+        for (const [actor, response] of [
+          [alice, 'First sample answer'],
+          [bob, 'Second sample answer'],
+        ]) {
+          await value(actor, "hw_save_draft($1,0,0,$2,'')", [id, response]);
+          await value(actor, 'hw_submit($1,0,1,$2)', [id, randomUUID()]);
+        }
+      },
+      async verifyGrading(id) {
+        const reports = await Promise.all(
+          [alice, bob].map((actor) => value(actor, 'hw_detail($1)', [id])),
+        );
+        assert.deepEqual(
+          reports
+            .map((detail) => detail.versions[0].events[0]?.feedback)
+            .sort(),
+          ['First returned feedback', 'Second returned feedback'],
+        );
+      },
       async homework(name, body) {
         switch (name) {
           case 'hw_summary':

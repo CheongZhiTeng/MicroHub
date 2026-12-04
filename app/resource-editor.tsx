@@ -1,5 +1,5 @@
 import { EditorActions } from '../src/components/layouts/editor-actions';
-import { returnToSource } from '../src/navigation/history';
+import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { router, useLocalSearchParams } from 'expo-router';
 import { uuid } from 'expo';
 import { useRef, useState } from 'react';
@@ -30,14 +30,22 @@ import { useLanguage } from '../src/locales/provider';
 function Compose({
   audiences,
   item,
+  scope,
 }: {
   audiences: [string, string][];
   item?: Resource;
+  scope?: string;
 }) {
   const { t } = useLanguage();
-  const [audience, setAudience] = useState(
-    item ? (item.group_id ?? 'big') : '',
+  const [initialAudience] = useState(() =>
+    item
+      ? (item.group_id ?? 'big')
+      : process.env.EXPO_PUBLIC_RESOURCE_SCOPE_V2 !== '1' &&
+          audiences.some(([id]) => id === scope)
+        ? scope!
+        : '',
   );
+  const [audience, setAudience] = useState(initialAudience);
   const [kind, setKind] = useState(item?.filename ? 'file' : 'link');
   const [title, setTitle] = useState(item?.title ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
@@ -54,7 +62,7 @@ function Compose({
     title !== (item?.title ?? '') ||
       description !== (item?.description ?? '') ||
       link !== (item?.url ?? '') ||
-      audience !== (item ? (item.group_id ?? 'big') : '') ||
+      audience !== initialAudience ||
       kind !== (item?.filename ? 'file' : 'link') ||
       !!file,
   );
@@ -190,7 +198,7 @@ function Compose({
   );
 }
 
-function Editor({ id }: { id?: string }) {
+function Editor({ id, scope }: { id?: string; scope?: string }) {
   const { t } = useLanguage();
   const library = useResources('', 0, id);
   if (!library.data)
@@ -216,13 +224,14 @@ function Editor({ id }: { id?: string }) {
         />
       </Card>
     );
-  return <Compose audiences={audiences} item={item} />;
+  return <Compose audiences={audiences} item={item} scope={scope} />;
 }
 
 export default function ResourceEditor() {
   const { t } = useLanguage();
   const { id } = useLocalSearchParams();
   const validId = resourceId(id);
+  const { scope } = useRouteParams('resource-editor');
   return (
     <Screen
       layout="editor"
@@ -233,7 +242,11 @@ export default function ResourceEditor() {
           id !== undefined && !validId ? (
             <Notice error text={t('Resource unavailable.')} />
           ) : (
-            <Editor key={profile.id + (validId ?? '')} id={validId} />
+            <Editor
+              key={profile.id + (validId ?? '') + (scope ?? '')}
+              id={validId}
+              scope={scope}
+            />
           )
         }
       </Access>

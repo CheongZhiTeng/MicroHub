@@ -226,6 +226,14 @@ async function checkHomework({ page, click, snapshot, controls, fixture }) {
     controls.search = null;
     assert.deepEqual(searchTerms, ['Vector']);
 
+    await row.click();
+    await page.waitForURL((url) => url.searchParams.get('id') === assignment);
+    await click('Back to assignments');
+    await row.waitFor();
+    assert.equal(await search.inputValue(), 'Vector');
+    await page.waitForFunction(() =>
+      document.activeElement?.id.startsWith('assignment-'),
+    );
     await leaveAssignments();
     await title.waitFor();
     const started = performance.now();

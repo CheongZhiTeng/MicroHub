@@ -234,6 +234,22 @@ async function main() {
                 route.request().postDataJSON(),
               );
             } else if (
+              controls.teacher &&
+              [
+                'hw_save_assignment',
+                'hw_detail',
+                'hw_preview_count',
+                'hw_schedule_info',
+                'daily_publish',
+                'daily_queue',
+                'hw_review',
+              ].includes(name)
+            ) {
+              body = await fixture.teacherRpc(
+                name,
+                route.request().postDataJSON() ?? {},
+              );
+            } else if (
               (controls.navigation || name === 'v2_board') &&
               ['attendance_panel', 'group_workspace', 'v2_board'].includes(name)
             ) {
@@ -975,6 +991,10 @@ async function main() {
           role = 'admin';
           await navigation.editor();
           evidence.navigation.editorResize = true;
+          controls.teacher = true;
+          evidence.navigation.authorAndGrader =
+            await navigation.authorAndGrader(fixture);
+          controls.teacher = false;
         }
         await context.close();
         console.log(`Checked ${size.name} ${scheme}`);
