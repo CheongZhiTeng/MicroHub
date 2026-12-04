@@ -142,6 +142,21 @@ async function createFixture() {
     return {
       close: () => db.close(),
       checkInCode,
+      administration(name, params) {
+        if (name === 'club_admin_panel')
+          return value(admin, 'club_admin_panel($1,$2,$3,$4,$5)', [
+            params.p_tab,
+            params.p_search ?? '',
+            params.p_filter ?? '',
+            params.p_group ?? '',
+            params.p_page ?? 0,
+          ]);
+        if (name === 'club_invite_issue')
+          return value(admin, 'club_invite_issue()');
+        if (name === 'club_invite_revoke')
+          return value(admin, 'club_invite_revoke($1)', [params.p_id]);
+        return value(admin, 'group_workspace()');
+      },
       communityRead(name, params, inside) {
         const actor = inside ? alice : bob;
         if (name === 'attendance_list')

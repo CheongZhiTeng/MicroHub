@@ -1,5 +1,9 @@
 import { useContentWidth } from '../src/components/layouts/layout-context';
-import { returnToSource } from '../src/navigation/history';
+import {
+  returnToSource,
+  useRouteParams,
+  useUpdateListParams,
+} from '../src/navigation/history';
 import {
   hasBilingualNames,
   profileName,
@@ -31,11 +35,25 @@ type Application = {
   created_at: string;
   profiles: ProfileNames & { student_id: string | null; class_name: string };
 };
+const classic = (process.env.EXPO_PUBLIC_ADMIN_V2_SECTIONS ?? '')
+  .split(',')
+  .includes('applications');
 function Applications({ bilingual }: { bilingual: boolean }) {
   const { t, language, dayLabel } = useLanguage();
   const width = useContentWidth();
   const [decline, setDecline] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
+  const [legacyPage, setLegacyPage] = useState(0);
+  const [details, setDetails] = useState<string | null>(null);
+  const params = useRouteParams('administration');
+  const update = useUpdateListParams('administration');
+  const page = classic ? legacyPage : Number(params.page ?? 0);
+  const setPage = useCallback(
+    (next: number) => {
+      if (classic) setLegacyPage(next);
+      else update({ page: String(next) });
+    },
+    [update],
+  );
   const generation = useRef(0);
   const [rows, setRows] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,7 +86,7 @@ function Applications({ bilingual }: { bilingual: boolean }) {
     } finally {
       if (requestId === generation.current) setLoading(false);
     }
-  }, [bilingual, page]);
+  }, [bilingual, page, setPage]);
   // Remote query loading state is synchronized with its network request.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -89,6 +107,9 @@ function Applications({ bilingual }: { bilingual: boolean }) {
       if (error) throw error;
       await load();
     } catch (error) {
+      if (errorMessage(error) === 'Application already reviewed') {
+        await load();
+      }
       setError(errorMessage(error));
     } finally {
       finish();
@@ -133,14 +154,27 @@ function Applications({ bilingual }: { bilingual: boolean }) {
             >
               <Badge label={t('Awaiting review')} />
               <Heading>{profileName(row.profiles, language)}</Heading>
-              <Body>
-                {[row.profiles.student_id, row.profiles.class_name]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Body>
+              {(classic || details === row.id) && (
+                <Body>
+                  {[row.profiles.student_id, row.profiles.class_name]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Body>
+              )}
               <Body>
                 {t('Applied')} {dayLabel(row.created_at)}
               </Body>
+              {!classic && (
+                <Button
+                  title={t(
+                    details === row.id
+                      ? 'Hide application details'
+                      : 'View application details',
+                  )}
+                  variant="ghost"
+                  onPress={() => setDetails(details === row.id ? null : row.id)}
+                />
+              )}
               <Button
                 icon="check"
                 title={t('Approve membership')}

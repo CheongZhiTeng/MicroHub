@@ -6,6 +6,11 @@ export const clubSections = [
   'club',
   'audit',
 ] as const;
+export const clubOverviewFilters = [
+  'eligible',
+  'suspended',
+  'available',
+] as const;
 
 const uuid = (value: string) =>
   /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -184,6 +189,7 @@ export const routes = {
     'members',
     'member',
     '/community',
+    { scope: uuid, view: oneOf('manage'), from: oneOf('manage') },
   ),
   members: route(
     '/members',
@@ -259,6 +265,7 @@ export const routes = {
     'shield',
     'admin',
     '/management',
+    { page },
   ),
   'club-admin': route(
     '/club-admin',
@@ -267,7 +274,7 @@ export const routes = {
     'shield',
     'clubAdmin',
     '/management',
-    { section: oneOf(...clubSections) },
+    { section: oneOf(...clubSections), filter: oneOf(...clubOverviewFilters) },
   ),
   profile: route(
     '/profile',

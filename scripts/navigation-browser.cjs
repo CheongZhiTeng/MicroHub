@@ -197,6 +197,74 @@ function navigationBrowser({ page, origin, basePath, email }) {
       assert.equal(new URL(page.url()).searchParams.get('mode'), 'queue');
       return true;
     },
+    async administration(setRole) {
+      setRole('admin');
+      await openAndSignIn('/club-admin/?section=invites', '/club-admin');
+      await page
+        .getByText('Full administrator required.', { exact: true })
+        .waitFor();
+      await openAndSignIn('/groups/?view=manage', '/groups');
+      await page
+        .getByText('Full administrator required.', { exact: true })
+        .waitFor();
+
+      setRole('super_admin');
+      await openAndSignIn('/club-admin/', '/club-admin');
+      await link('Members').click();
+      await page.waitForURL(
+        (url) => url.searchParams.get('section') === 'members',
+      );
+      await page.getByRole('heading', { name: 'Alice', exact: true }).waitFor();
+      await page
+        .getByTestId('screen-content')
+        .getByRole('button', { name: 'Manage member', exact: true })
+        .first()
+        .click();
+      await page.getByText('New identity', { exact: true }).waitFor();
+      await button('Cancel').click();
+      await button('Back').click();
+
+      await link('Invitations').click();
+      await page.waitForURL(
+        (url) => url.searchParams.get('section') === 'invites',
+      );
+      await button('New invitation').click();
+      await button('Generate code').click();
+      await button('Copy code').waitFor();
+      await button('Done').click();
+      await button('Revoke invitation').first().click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Revoke invitation', exact: true })
+        .click();
+      await page.getByRole('radio', { name: 'Revoked', exact: true }).click();
+      await page
+        .getByRole('heading', { name: /^Revoked · / })
+        .first()
+        .waitFor();
+
+      await openAndSignIn('/management/', '/management');
+      await link('Group maintenance').click();
+      await page
+        .getByRole('heading', { name: 'Falcons', exact: true })
+        .waitFor();
+      await button('Create group').waitFor();
+      await link('View group').click();
+      await page.waitForURL(
+        (url) => url.searchParams.has('scope') && !url.searchParams.has('view'),
+      );
+      await page
+        .getByRole('heading', { name: 'Falcons', exact: true })
+        .waitFor();
+      await link('Assignments in this group').waitFor();
+      assert.equal(await button('Create group').count(), 0);
+      const group = new URL(page.url()).searchParams.get('scope');
+      await button('Back to group maintenance').click();
+      await page.waitForURL((url) => url.searchParams.get('view') === 'manage');
+      assert.equal(new URL(page.url()).searchParams.get('scope'), group);
+      await button('Create group').waitFor();
+      return true;
+    },
     async community(controls, fixture) {
       await openAndSignIn('/announcements/', '/announcements');
       await link('Falcons notice').click();

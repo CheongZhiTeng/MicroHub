@@ -236,6 +236,20 @@ async function main() {
                 route.request().postDataJSON(),
               );
             } else if (
+              controls.administration &&
+              role === 'super_admin' &&
+              [
+                'club_admin_panel',
+                'club_invite_issue',
+                'club_invite_revoke',
+                'group_workspace',
+              ].includes(name)
+            ) {
+              body = await fixture.administration(
+                name,
+                route.request().postDataJSON() ?? {},
+              );
+            } else if (
               controls.teacher &&
               [
                 'hw_save_assignment',
@@ -1023,6 +1037,12 @@ async function main() {
           evidence.navigation.community = await navigation.community(
             controls,
             fixture,
+          );
+          controls.administration = true;
+          evidence.navigation.administration = await navigation.administration(
+            (value) => {
+              role = value;
+            },
           );
         }
         await context.close();

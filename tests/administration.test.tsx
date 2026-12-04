@@ -2,6 +2,27 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Administration from '../app/administration';
 import { client } from '../src/lib/supabase';
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
+jest.mock('../src/navigation/history', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const subscribers = new Set<() => void>();
+  let params: Record<string, string> = {};
+  const update = (next: Record<string, string>) => {
+    params = next;
+    subscribers.forEach((listener) => listener());
+  };
+  return {
+    returnToSource: jest.fn(),
+    useUpdateListParams: () => update,
+    useRouteParams: () =>
+      React.useSyncExternalStore(
+        (listener) => {
+          subscribers.add(listener);
+          return () => subscribers.delete(listener);
+        },
+        () => params,
+      ),
+  };
+});
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: jest.requireActual('react-native').View,
 }));
@@ -39,6 +60,11 @@ test('an administrator can reach the 31st pending application and return', async
     >);
   await render(<Administration />);
   await screen.findByText('Applicant 1');
+  expect(screen.queryByText('0 · A')).toBeNull();
+  await fireEvent.press(
+    screen.getAllByRole('button', { name: 'View application details' })[0]!,
+  );
+  expect(screen.getByText('0 · A')).toBeTruthy();
   expect(screen.queryByText('Applicant 21')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
   await screen.findByText('Applicant 31');

@@ -6,11 +6,17 @@ import { routeHref, routes, type RouteId } from '../navigation/routes';
 import { Button, Card, NavigationRow, Screen, SectionTitle } from './ui';
 import type { ReactNode } from 'react';
 
-type Item = RouteId | { id: RouteId; section: string; title: string };
+type Item =
+  RouteId | { id: RouteId; section?: string; view?: string; title: string };
 const reviews = {
   id: 'administration',
   section: '',
   title: 'Administration',
+} as const;
+const groupMaintenance = {
+  id: 'groups',
+  view: 'manage',
+  title: 'Group maintenance',
 } as const;
 
 function clubTool(section: string, title: string): Item {
@@ -28,7 +34,10 @@ function IndexLinks({ items }: { items: readonly Item[] }) {
         key={id + (section ?? '')}
         icon={routes[id].icon}
         title={t(title)}
-        href={routeHref(id, { section })}
+        href={routeHref(id, {
+          section,
+          view: typeof item === 'string' ? undefined : item.view,
+        })}
       />
     );
   });
@@ -117,7 +126,7 @@ export function WorkspaceIndex({
                       : id === 'calendar'
                         ? ['events']
                         : identity.role === 'super_admin'
-                          ? ['administration', 'club-admin']
+                          ? ['administration', 'club-admin', groupMaintenance]
                           : ['administration']
                 }
               />
