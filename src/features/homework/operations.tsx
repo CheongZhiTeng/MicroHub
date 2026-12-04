@@ -20,14 +20,19 @@ export function Schedule({
   a,
   canSchedule,
   refresh,
+  action,
+  onRevision,
 }: {
   a: Assignment;
   canSchedule: boolean;
   refresh: () => Promise<void>;
+  action?: ReturnType<typeof useHomeworkAction>;
+  onRevision?: (revision: number) => void;
 }) {
   const { t, dueLabel } = useLanguage();
   const [when, setWhen] = useState('');
-  const act = useHomeworkAction();
+  const localAction = useHomeworkAction();
+  const act = action ?? localAction;
   const schedule = useHomework('hw_schedule_info', { p_id: a.id });
   return (
     <Card>
@@ -61,12 +66,13 @@ export function Schedule({
                   p_revision: a.revision,
                   p_at: k === 'cancel' ? null : parseDate(when),
                 });
+                onRevision?.(a.revision + 1);
                 await Promise.all([schedule.refresh(), refresh()]);
               })
             }
           />
         ))}
-      <Messages action={act} />
+      {!action && <Messages action={act} />}
     </Card>
   );
 }

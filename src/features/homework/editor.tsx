@@ -1,3 +1,4 @@
+import { DraftPreview } from './publish-preview';
 import { DateTimeField } from '../../components/date-time-field';
 import { EditorActions } from '../../components/layouts/editor-actions';
 import { useContentWidth } from '../../components/layouts/layout-context';
@@ -90,6 +91,55 @@ export function Audience({
     </>
   );
 }
+function InlinePreview({
+  id,
+  close,
+  publish,
+  revision,
+  recordRevision,
+}: {
+  id: string;
+  close: () => void;
+  publish: () => void;
+  revision: number;
+  recordRevision: (revision: number) => void;
+}) {
+  const { t } = useLanguage();
+  const action = useHomeworkAction();
+  const result = useHomework('hw_detail', { p_id: id });
+  const data = result.data;
+  return (
+    <View style={{ gap: 16 }}>
+      {data === undefined ? (
+        <FetchState error={result.error} retry={result.refresh} />
+      ) : !data?.can_manage || data.assignment.lifecycle !== 'draft' ? (
+        <Body>{t('This draft is unavailable for editing.')}</Body>
+      ) : data.assignment.revision !== revision ? (
+        <Body>{t('Assignment changed. Preview again.')}</Body>
+      ) : (
+        <DraftPreview
+          action={action}
+          a={data.assignment}
+          fileBusy={false}
+          waitingForFile={
+            !!data.files?.some((f) => f.reference && f.state === 'pending')
+          }
+          refresh={result.refresh}
+          onPublished={publish}
+          onRevision={recordRevision}
+        />
+      )}
+      <Messages action={action} />
+      <Button
+        title={t('Continue editing')}
+        variant="secondary"
+        disabled={action.busy}
+        onPress={close}
+      />
+    </View>
+  );
+}
+
 export function AssignmentEditor({
   requestedScope,
   initial,
@@ -147,6 +197,8 @@ export function AssignmentEditor({
     copy ? [] : (initial?.targets ?? []),
   );
   const [settings, setSettings] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const classic = process.env.EXPO_PUBLIC_ASSIGNMENT_EDITOR_V2 === '1';
   const desktop = useContentWidth() >= 840;
   const [files, setFiles] = useState(
     copy ? [] : (initial?.files ?? []).filter((f) => f.reference),
@@ -320,11 +372,15 @@ export function AssignmentEditor({
     savedCore.current = '';
     setSavedForm(fingerprint);
   }
-  const save = () =>
+  const save = (inline = false) =>
     action.run(async () => {
       await persist();
       if (latestForm.current !== fingerprint)
         return t('Earlier edits saved. Save your latest changes to preview.');
+      if (inline) {
+        setPreview(true);
+        return;
+      }
       exit.finish();
       router.replace({
         pathname: '/assignment',
@@ -336,190 +392,225 @@ export function AssignmentEditor({
       ? t('Choose a class')
       : scopes.find((scope) => scope.id === groupId)?.name || t('Big class');
   return (
-    <View
-      style={{
-        flexDirection: desktop ? 'row' : 'column',
-        alignItems: 'stretch',
-        gap: 20,
-      }}
-    >
-      {exit.dialog}
-      <View style={{ flex: desktop ? 2 : undefined, minWidth: 0, gap: 16 }}>
-        <Card>
-          <SectionTitle icon="members">{t('Recipients')}</SectionTitle>
-          {
+    <>
+      {preview && (
+        <InlinePreview
+          id={id}
+          revision={revision}
+          recordRevision={recordRevision}
+          close={() => setPreview(false)}
+          publish={() => {
+            exit.finish();
+            router.replace({
+              pathname: '/assignment',
+              params: { id, mode: 'manage' },
+            });
+          }}
+        />
+      )}
+      <View
+        style={{
+          display: preview ? 'none' : 'flex',
+          flexDirection: desktop ? 'row' : 'column',
+          alignItems: 'stretch',
+          gap: 20,
+        }}
+      >
+        {exit.dialog}
+        <View style={{ flex: desktop ? 2 : undefined, minWidth: 0, gap: 16 }}>
+          <Card>
+            <SectionTitle icon="members">{t('Recipients')}</SectionTitle>
+            {
+              <Choices
+                items={[
+                  ...(club ? [['', t('Big class')] as const] : []),
+                  ...scopes.map((s) => [s.id, s.name] as const),
+                ]}
+                value={groupId}
+                disabled={!!revision || uploading || action.busy}
+                onChange={(v) => {
+                  setGroupId(v);
+                  setTargets([]);
+                }}
+              />
+            }
             <Choices
               items={[
-                ...(club ? [['', t('Big class')] as const] : []),
-                ...scopes.map((s) => [s.id, s.name] as const),
+                [
+                  'all',
+                  t(groupId ? 'All group students' : 'All club students'),
+                ],
+                ['selected', t('Select members')],
               ]}
-              value={groupId}
-              disabled={!!revision || uploading || action.busy}
-              onChange={(v) => {
-                setGroupId(v);
-                setTargets([]);
+              value={audience}
+              onChange={setAudience}
+            />
+            {audience === 'selected' && (
+              <Audience
+                groupId={groupId}
+                targets={targets}
+                setTargets={setTargets}
+              />
+            )}
+          </Card>
+          <Card>
+            <SectionTitle icon="homework">
+              {t('Assignment details')}
+            </SectionTitle>
+            <Field
+              label={t('Title')}
+              value={title}
+              maxLength={160}
+              onChangeText={setTitle}
+            />
+            <Field
+              label={t('Instructions')}
+              multiline
+              value={instructions}
+              maxLength={20000}
+              onChangeText={setInstructions}
+            />
+            <FileList files={files} />
+            <UploadButton
+              assignmentId={id}
+              reference
+              prepare={persist}
+              onBusy={setUploading}
+              disabled={action.busy}
+              refresh={async (fileId) => {
+                const detail = await homework('hw_detail', { p_id: id });
+                const references = (detail?.files ?? []).filter(
+                  (f) => f.reference,
+                );
+                setFiles(references);
+                // Count only this upload. An unrelated edit must still cause a revision conflict.
+                if (
+                  references.some(
+                    (f) => f.id === fileId && f.state === 'ready',
+                  ) &&
+                  !accountedFiles.current.has(fileId)
+                ) {
+                  accountedFiles.current.add(fileId);
+                  recordRevision(revisionRef.current + 1);
+                }
               }}
             />
-          }
-          <Choices
-            items={[
-              ['all', t(groupId ? 'All group students' : 'All club students')],
-              ['selected', t('Select members')],
-            ]}
-            value={audience}
-            onChange={setAudience}
-          />
-          {audience === 'selected' && (
-            <Audience
-              groupId={groupId}
-              targets={targets}
-              setTargets={setTargets}
+          </Card>
+          <Card>
+            <SectionTitle icon="calendar">{t('Deadline')}</SectionTitle>
+            <DateTimeField
+              label={t('Deadline (Malaysia time)')}
+              value={due}
+              onChangeText={setDue}
             />
-          )}
-        </Card>
-        <Card>
-          <SectionTitle icon="homework">{t('Assignment details')}</SectionTitle>
-          <Field
-            label={t('Title')}
-            value={title}
-            maxLength={160}
-            onChangeText={setTitle}
-          />
-          <Field
-            label={t('Instructions')}
-            multiline
-            value={instructions}
-            maxLength={20000}
-            onChangeText={setInstructions}
-          />
-          <FileList files={files} />
-          <UploadButton
-            assignmentId={id}
-            reference
-            prepare={persist}
-            onBusy={setUploading}
-            disabled={action.busy}
-            refresh={async (fileId) => {
-              const detail = await homework('hw_detail', { p_id: id });
-              const references = (detail?.files ?? []).filter(
-                (f) => f.reference,
-              );
-              setFiles(references);
-              // Count only this upload. An unrelated edit must still cause a revision conflict.
-              if (
-                references.some(
-                  (f) => f.id === fileId && f.state === 'ready',
-                ) &&
-                !accountedFiles.current.has(fileId)
-              ) {
-                accountedFiles.current.add(fileId);
-                recordRevision(revisionRef.current + 1);
-              }
-            }}
-          />
-        </Card>
-        <Card>
-          <SectionTitle icon="calendar">{t('Deadline')}</SectionTitle>
-          <DateTimeField
-            label={t('Deadline (Malaysia time)')}
-            value={due}
-            onChangeText={setDue}
-          />
-          <Button
-            title={t(
-              settings ? 'Hide submission settings' : 'Submission settings',
-            )}
-            variant="secondary"
-            onPress={() => setSettings(!settings)}
-          />
-          {settings && (
-            <Reveal style={{ gap: 12 }}>
-              <Field
-                label={t('Maximum points')}
-                value={max}
-                onChangeText={setMax}
-                keyboardType="decimal-pad"
-                hint={t('Leave blank for ungraded work.')}
-              />
-              <Body>{t('Accepted submissions')}</Body>
-              <Choices
-                items={[
-                  ['both', t('Text and link')],
-                  ['text', t('Text only')],
-                  ['link', t('Link only')],
-                  ...(Number(limit) > 0 || type === 'files'
-                    ? [['files', t('Files only')] as const]
-                    : []),
-                ]}
-                value={type}
-                onChange={setType}
-              />
-              <Choices
-                items={[
-                  ['yes', t('Accept late work')],
-                  ['no', t('On time only')],
-                ]}
-                value={late ? 'yes' : 'no'}
-                onChange={(v) => setLate(v === 'yes')}
-              />
-              <Body>{t('Student file settings')}</Body>
-              <FileRuleFields
-                limit={limit}
-                mb={mb}
-                mode={mode}
-                setLimit={setLimit}
-                setMb={setMb}
-                setMode={setMode}
-              />
-            </Reveal>
-          )}
-        </Card>
-      </View>
-      <View style={{ flex: desktop ? 1 : undefined, minWidth: 0 }}>
-        <Card>
-          <Badge label={t('Draft')} />
-          <Heading>{title.trim() || t('Assignment details')}</Heading>
-          <Body>
-            {scopeName} ·{' '}
-            {audience === 'selected'
-              ? targets.length + t(' selected')
-              : t(groupId ? 'All group students' : 'All club students')}
-          </Body>
-          <Body>
-            {t('Due ')}
-            {due} MYT
-          </Body>
-          <Body>
-            {max.trim() ? max + t(' points') : t('Ungraded')} ·{' '}
-            {t(late ? 'Late submissions accepted' : 'On-time submissions only')}
-          </Body>
-          <Messages action={action} />
-          <EditorActions>
             <Button
               title={t(
-                action.error
-                  ? 'Retry save and preview'
-                  : 'Save draft and preview',
+                settings ? 'Hide submission settings' : 'Submission settings',
               )}
-              busy={action.busy}
-              disabled={uploading || groupId === 'unselected'}
-              onPress={save}
+              variant="secondary"
+              onPress={() => setSettings(!settings)}
             />
-            {Boolean(action.error) && (
-              <Button
-                title={t('Check saved assignment')}
-                variant="secondary"
-                onPress={() =>
-                  router.push({
-                    pathname: '/assignment',
-                    params: { id, mode: 'manage' },
-                  })
-                }
-              />
+            {settings && (
+              <Reveal style={{ gap: 12 }}>
+                <Field
+                  label={t('Maximum points')}
+                  value={max}
+                  onChangeText={setMax}
+                  keyboardType="decimal-pad"
+                  hint={t('Leave blank for ungraded work.')}
+                />
+                <Body>{t('Accepted submissions')}</Body>
+                <Choices
+                  items={[
+                    ['both', t('Text and link')],
+                    ['text', t('Text only')],
+                    ['link', t('Link only')],
+                    ...(Number(limit) > 0 || type === 'files'
+                      ? [['files', t('Files only')] as const]
+                      : []),
+                  ]}
+                  value={type}
+                  onChange={setType}
+                />
+                <Choices
+                  items={[
+                    ['yes', t('Accept late work')],
+                    ['no', t('On time only')],
+                  ]}
+                  value={late ? 'yes' : 'no'}
+                  onChange={(v) => setLate(v === 'yes')}
+                />
+                <Body>{t('Student file settings')}</Body>
+                <FileRuleFields
+                  limit={limit}
+                  mb={mb}
+                  mode={mode}
+                  setLimit={setLimit}
+                  setMb={setMb}
+                  setMode={setMode}
+                />
+              </Reveal>
             )}
-          </EditorActions>
-        </Card>
+          </Card>
+        </View>
+        <View style={{ flex: desktop ? 1 : undefined, minWidth: 0 }}>
+          <Card>
+            <Badge label={t('Draft')} />
+            <Heading>{title.trim() || t('Assignment details')}</Heading>
+            <Body>
+              {scopeName} ·{' '}
+              {audience === 'selected'
+                ? targets.length + t(' selected')
+                : t(groupId ? 'All group students' : 'All club students')}
+            </Body>
+            <Body>
+              {t('Due ')}
+              {due} MYT
+            </Body>
+            <Body>
+              {max.trim() ? max + t(' points') : t('Ungraded')} ·{' '}
+              {t(
+                late ? 'Late submissions accepted' : 'On-time submissions only',
+              )}
+            </Body>
+            <Messages action={action} />
+            {!preview && (
+              <EditorActions>
+                {!classic && (
+                  <Button
+                    title={t('Review publication')}
+                    busy={action.busy}
+                    disabled={uploading || groupId === 'unselected'}
+                    onPress={() => save(true)}
+                  />
+                )}
+                <Button
+                  title={t(
+                    action.error
+                      ? 'Retry save and preview'
+                      : 'Save draft and preview',
+                  )}
+                  busy={action.busy}
+                  disabled={uploading || groupId === 'unselected'}
+                  onPress={() => save()}
+                />
+                {Boolean(action.error) && (
+                  <Button
+                    title={t('Check saved assignment')}
+                    variant="secondary"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/assignment',
+                        params: { id, mode: 'manage' },
+                      })
+                    }
+                  />
+                )}
+              </EditorActions>
+            )}
+          </Card>
+        </View>
       </View>
-    </View>
+    </>
   );
 }

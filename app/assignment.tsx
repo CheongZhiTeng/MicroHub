@@ -1,24 +1,13 @@
+import { DraftPreview } from '../src/features/homework/publish-preview';
 import { returnToSource, useRouteParams } from '../src/navigation/history';
 import { Discussion } from '../src/features/homework/discussion';
 import { useRef, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useLanguage } from '../src/locales/provider';
 import { router } from 'expo-router';
-import {
-  Button,
-  Body,
-  Card,
-  Heading,
-  Notice,
-  Screen,
-} from '../src/components/ui';
+import { Button, Notice, Screen } from '../src/components/ui';
 import { Access } from '../src/features/access';
-import {
-  type Assignment,
-  homework,
-  useHomework,
-  useHomeworkAction,
-} from '../src/features/homework/api';
+import { useHomework, useHomeworkAction } from '../src/features/homework/api';
 import {
   Brief,
   FetchState,
@@ -30,121 +19,7 @@ import { PolicyEditor } from '../src/features/homework/policies';
 import { Grading } from '../src/features/homework/grading';
 import { AssignmentActions } from '../src/features/homework/maintenance';
 import { FileList, FilePanel } from '../src/features/homework/files';
-import {
-  Schedule,
-  Reports,
-  ChangeHistory,
-} from '../src/features/homework/operations';
-function DraftPreview({
-  action,
-  a,
-  waitingForFile,
-  fileBusy,
-  refresh,
-}: {
-  action: ReturnType<typeof useHomeworkAction>;
-  a: Assignment;
-  waitingForFile: boolean;
-  fileBusy: boolean;
-  refresh: () => Promise<void>;
-}) {
-  const { t, dueLabel } = useLanguage();
-  const id = a.id;
-  const audience = useHomework('hw_preview_count', { p_id: id });
-  return (
-    <>
-      <Card>
-        <Heading>{t('Student preview')}</Heading>
-        {a.group_id && a.joint !== undefined && (
-          <Button
-            variant="secondary"
-            title={t(
-              a.joint
-                ? 'Switch to individual submissions'
-                : 'Use one shared group submission',
-            )}
-            busy={action.busy}
-            disabled={fileBusy}
-            onPress={() =>
-              action.run(async () => {
-                await homework('hw_work_mode', {
-                  p_id: id,
-                  p_revision: a.revision,
-                  p_joint: !a.joint,
-                });
-                await refresh();
-              })
-            }
-          />
-        )}
-        <Body>
-          {[
-            a.group_name || t('Big class'),
-            typeof audience.data === 'number'
-              ? audience.data +
-                t(audience.data === 1 ? ' student' : ' students')
-              : t('Recipient count unavailable'),
-            t(a.joint ? 'Shared group submission' : 'Individual submissions'),
-          ].join(' · ')}
-        </Body>
-        <Body>
-          {t('Effective deadline · ')}
-          {dueLabel(a.due_at)}
-        </Body>
-        {waitingForFile && (
-          <Notice
-            text={t(
-              'Finish or remove pending reference files before publishing.',
-            )}
-          />
-        )}
-        <Button
-          title={t('Edit draft')}
-          variant="secondary"
-          onPress={() =>
-            router.push({ pathname: '/assignment-editor', params: { id } })
-          }
-        />
-        <Button
-          title={
-            t('Publish to ') +
-            (a.group_name || t('Big class')) +
-            (a.audience === 'selected' ? t(' (selected students)') : '') +
-            (typeof audience.data === 'number'
-              ? ' · ' +
-                audience.data +
-                t(audience.data === 1 ? ' person' : ' people')
-              : '')
-          }
-          disabled={!audience.data || waitingForFile || fileBusy}
-          busy={action.busy}
-          onPress={() =>
-            action.run(async () => {
-              const count = await homework('daily_publish', {
-                p_expected: audience.data,
-                p_id: id,
-                p_revision: a.revision,
-              }).catch(async (e) => {
-                await audience.refresh();
-                throw e;
-              });
-              await refresh();
-              return t('Published to ') + count + t(' members.');
-            })
-          }
-        />
-      </Card>
-      {audience.error && <Notice error text={audience.error} />}
-      {a.file_limit !== undefined && (
-        <Schedule
-          a={a}
-          refresh={refresh}
-          canSchedule={!!audience.data && !waitingForFile && !fileBusy}
-        />
-      )}
-    </>
-  );
-}
+import { Reports, ChangeHistory } from '../src/features/homework/operations';
 function Workspace({
   id,
   mode,
