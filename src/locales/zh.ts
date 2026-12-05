@@ -204,6 +204,14 @@ export const zh: Readonly<Record<string, string>> = {
   'New position': '新建职位',
   'Edit position': '编辑职位',
   'Position name': '职位名称',
+  'No committee positions yet.': '暂无委员会职位。',
+  'English position name': '英文职位名',
+  'Chinese position name': '中文职位名',
+  'Chinese position name updated': '中文职位名已更新',
+  'Enter a Chinese position name of up to 80 characters.':
+    '请输入不超过 80 个字符的中文职位名。',
+  'Chinese position names require a database update.':
+    '更新数据库后即可填写中文职位名。',
   'No position': '未分配职位',
   'Assign position': '分配职位',
   'Manage member': '管理成员',

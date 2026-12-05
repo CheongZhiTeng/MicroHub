@@ -18,6 +18,7 @@ const auditActions: Record<string, string> = {
   'club.logo': 'Club logo changed',
   'club.update': 'Club settings changed',
   'position.save': 'Committee position updated',
+  'position.translation': 'Chinese position name updated',
   'membership.review': 'Application reviewed',
   'account.update': 'Account updated',
 };
@@ -66,6 +67,7 @@ const auditFields: Record<string, string> = {
   account: 'Account status',
   membership: 'Membership',
   position: 'Committee position',
+  title_zh: 'Chinese position name',
   name: 'Club name',
   description: 'Description',
   role: 'Role',

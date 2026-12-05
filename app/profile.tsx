@@ -90,9 +90,7 @@ function ProfileForm({
         }
       />
       <Heading>{profileName(identity.profile, language)}</Heading>
-      <PositionLabels
-        titles={(positions.data ?? []).map((position) => position.title)}
-      />
+      <PositionLabels positions={positions.data ?? []} />
       {positions.error && <Notice error text={positions.error} />}
       {identity.role === 'super_admin' && (
         <Body>{t(officeLabel(identity.office))}</Body>

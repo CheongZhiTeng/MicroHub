@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../../components/confirm-dialog';
 import { Icon } from '../../../components/icon';
 import { MotionPressable } from '../../../components/motion';
 import { PositionLabels } from '../../../components/position-labels';
+import { positionTitle } from '../positions';
 import {
   Body,
   Button,
@@ -108,15 +109,13 @@ export function MemberList({
             <Card key={p.id}>
               <Heading>{name(p)}</Heading>
               <PositionLabels
-                titles={(positions.data ?? [])
-                  .filter(
-                    (position) =>
-                      position.active &&
-                      (p.position_ids
-                        ? p.position_ids.includes(position.id)
-                        : p.position_id === position.id),
-                  )
-                  .map((position) => position.title)}
+                positions={(positions.data?.items ?? []).filter(
+                  (position) =>
+                    position.active &&
+                    (p.position_ids
+                      ? p.position_ids.includes(position.id)
+                      : p.position_id === position.id),
+                )}
               />
               {legacy ? (
                 <Body>
@@ -255,12 +254,12 @@ export function MemberList({
                   'Select all positions that apply. Clear all selections to remove them.',
                 )}
               </Body>
-              {positions.data
+              {positions.data.items
                 .filter((position) => position.active)
                 .map((position) => (
                   <PositionOption
                     key={position.id}
-                    title={position.title}
+                    title={positionTitle(position, language)}
                     checked={selectedPositions.includes(position.id)}
                     disabled={act.busy}
                     toggle={() =>
@@ -277,9 +276,9 @@ export function MemberList({
             <Choices
               items={[
                 ['', t('No position')],
-                ...positions.data
+                ...positions.data.items
                   .filter((x) => x.active)
-                  .map((x) => [x.id, x.title] as const),
+                  .map((x) => [x.id, positionTitle(x, language)] as const),
               ]}
               value={value}
               onChange={setValue}

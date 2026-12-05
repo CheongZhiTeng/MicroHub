@@ -82,9 +82,7 @@ export default function Home() {
           : t('Welcome to your club')
       }
     >
-      <PositionLabels
-        titles={(positions.data ?? []).map((position) => position.title)}
-      />
+      <PositionLabels positions={positions.data ?? []} />
       {loading ? (
         <Loading />
       ) : error ? (

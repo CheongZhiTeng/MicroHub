@@ -411,9 +411,9 @@ export function GroupWorkspace({
                           <Body>{title}</Body>
                         )}
                         <PositionLabels
-                          titles={(positions.data ?? [])
-                            .filter((position) => position.member_id === p.id)
-                            .map((position) => position.title)}
+                          positions={(positions.data ?? []).filter(
+                            (position) => position.member_id === p.id,
+                          )}
                         />
                       </View>
                     );

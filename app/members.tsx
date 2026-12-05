@@ -1,7 +1,10 @@
 import { useContentWidth } from '../src/components/layouts/layout-context';
 import { returnToSource } from '../src/navigation/history';
 import { PositionLabels } from '../src/components/position-labels';
-import { memberPositions } from '../src/features/club/positions';
+import {
+  memberPositions,
+  type MemberPosition,
+} from '../src/features/club/positions';
 import { officeLabel } from '../src/features/identity';
 import {
   hasBilingualNames,
@@ -35,7 +38,7 @@ type Member = ProfileNames & {
   student_id: string | null;
   class_name: string;
   avatar_id?: string | null;
-  positionTitles?: string[];
+  positions?: MemberPosition[];
   platform_roles: { role: string; office?: string } | null;
 };
 function PlainRows({ children }: React.PropsWithChildren) {
@@ -87,9 +90,7 @@ function Directory({
         setMembers(
           rows.map((member) => ({
             ...member,
-            positionTitles: positions
-              .filter((pos) => pos.member_id === member.id)
-              .map((pos) => pos.title),
+            positions: positions.filter((pos) => pos.member_id === member.id),
           })),
         );
     } catch (error) {
@@ -176,7 +177,7 @@ function Directory({
                         <Heading>
                           {profileName(member, language) || member.student_id}
                         </Heading>
-                        <PositionLabels titles={member.positionTitles ?? []} />
+                        <PositionLabels positions={member.positions ?? []} />
                       </View>
                     </View>
                     <Body>

@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { client } from '../../../lib/supabase';
 import { useFocusedQuery } from '../../focused-query';
 import { checkWritePermission, invalidate } from '../../query/signals';
+import type { PositionName } from '../positions';
 
 export const identities = [
   'president',
@@ -55,7 +56,7 @@ export type Person = {
   position_id: string | null;
   position_ids?: string[];
 };
-export type Position = { id: string; title: string; active: boolean };
+export type Position = PositionName & { id: string; active: boolean };
 export type Invite = {
   id: string;
   created_at: string;
@@ -126,13 +127,22 @@ export function usePanel<T>(
 }
 export function usePositions() {
   return useFocusedQuery(
-    useCallback(async () => {
+    useCallback(async (signal: AbortSignal) => {
       const { data, error } = await client()
         .from('committee_positions')
+        .select('id,title,title_zh,active')
+        .order('title')
+        .abortSignal(signal);
+      if (!error) return { items: data as Position[], bilingual: true };
+      if (error.code !== '42703' && error.code !== 'PGRST204') throw error;
+
+      const legacy = await client()
+        .from('committee_positions')
         .select('id,title,active')
-        .order('title');
-      if (error) throw error;
-      return data as Position[];
+        .order('title')
+        .abortSignal(signal);
+      if (legacy.error) throw legacy.error;
+      return { items: legacy.data as Position[], bilingual: false };
     }, []),
   );
 }
