@@ -57,11 +57,12 @@ export function ConfirmDialog({
     const controls = () =>
       Array.from(
         container()?.querySelectorAll<HTMLElement>(
-          'button, input, textarea, select, a[href], [tabindex="0"]',
+          'button, input, textarea, select, a[href], [role][tabindex="0"]',
         ) ?? [],
       ).filter(
         (item) =>
           !item.matches(':disabled,[aria-disabled="true"]') &&
+          item.tabIndex >= 0 &&
           item.getClientRects().length > 0,
       );
     let restore: HTMLElement | null = null;
@@ -91,12 +92,13 @@ export function ConfirmDialog({
             : 0
           : (index + (event.shiftKey ? -1 : 1) + items.length) % items.length;
       event.preventDefault();
+      event.stopPropagation();
       items[next]?.focus();
     };
-    document.addEventListener('keydown', handle);
+    document.addEventListener('keydown', handle, true);
     return () => {
       cancelAnimationFrame(timer);
-      document.removeEventListener('keydown', handle);
+      document.removeEventListener('keydown', handle, true);
       const previous =
         restore ??
         trigger.current?.closest<HTMLElement>(

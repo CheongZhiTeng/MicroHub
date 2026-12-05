@@ -1,3 +1,4 @@
+const { recoverResourceSearch } = require('./resource-recovery-browser.cjs');
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
 const {
@@ -113,13 +114,13 @@ async function checkResource({
     name: 'Search learning resources',
     exact: true,
   });
-  await search.fill('no matching resource');
-  await click('Search');
-  await text('No resources on this page.').waitFor();
+  detail.wrongSearch = await recoverResourceSearch({
+    search,
+    submit: () => click('Search'),
+    empty: text('No resources on this page.'),
+    target: button(resourceTitle),
+  });
 
-  await search.fill('Falcons');
-  await click('Search');
-  await button(resourceTitle).waitFor();
   controls.failResource = true;
   await search.fill('practice');
   await click('Search');
