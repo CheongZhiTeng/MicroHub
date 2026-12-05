@@ -1,6 +1,6 @@
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import type { InputHandle } from '../src/components/ui';
 import {
@@ -14,6 +14,8 @@ import {
   Body,
 } from '../src/components/ui';
 import { client } from '../src/lib/supabase';
+import { accountV2 } from '../src/features/account/layout';
+import { useSession } from '../src/features/session';
 import {
   errorMessage,
   isSchoolEmail,
@@ -25,6 +27,7 @@ import {
 } from '../src/lib/validation';
 export default function Register() {
   const { t } = useLanguage();
+  const { recovery } = useSession();
   const passwordRef = useRef<InputHandle>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,6 +36,7 @@ export default function Register() {
   const { busy, start, finish } = useBusy();
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
+  if (recovery) return <Redirect href="/recover" />;
   const submit = async () => {
     setMessage('');
     setFailed(false);
@@ -48,6 +52,11 @@ export default function Register() {
           token,
           type: 'signup',
         });
+        if (error?.code === 'otp_expired') {
+          throw new Error(
+            'This code is invalid or expired. Try again or request a new one.',
+          );
+        }
         if (error) throw error;
         router.replace('/');
       } else {
@@ -78,6 +87,7 @@ export default function Register() {
         email: normalizeEmail(email),
       });
       if (error) throw error;
+      setToken('');
       setMessage('A new code has been requested. Check your inbox.');
     } catch (error) {
       setFailed(true);
@@ -91,7 +101,9 @@ export default function Register() {
       auth
       title={sent ? t('Verify your email') : t('Join your club')}
       subtitle={t(
-        'Your school email establishes your identity. Membership is approved separately.',
+        sent && !accountV2('register')
+          ? 'Check your school email to finish creating your account.'
+          : 'Your school email establishes your identity. Membership is approved separately.',
       )}
     >
       <Card>

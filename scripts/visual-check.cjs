@@ -172,6 +172,14 @@ async function main() {
         });
         page.on('console', (msg) => {
           if (
+            controls.accounts &&
+            controls.expiredLink &&
+            msg.location().url ===
+              'https://microhub-preview.supabase.co/auth/v1/verify' &&
+            msg.text().includes('status of 403')
+          )
+            return;
+          if (
             legacyProfile &&
             msg
               .location()
@@ -283,6 +291,7 @@ async function main() {
               );
             } else if (
               (controls.navigation || name === 'v2_board') &&
+              !(controls.accounts && name === 'v2_board') &&
               ['attendance_panel', 'group_workspace', 'v2_board'].includes(name)
             ) {
               body = await fixture.navigationRead(
@@ -304,12 +313,63 @@ async function main() {
               if (name === 'daily_list' && args.p_search && controls.search)
                 controls.search.push(args.p_search);
               body = await fixture.homework(name, args);
-            } else if (url.pathname === '/auth/v1/token') body = session;
-            else if (url.pathname === '/auth/v1/signup') {
+            } else if (
+              controls.accounts &&
+              [
+                'hw_inbox',
+                'hw_preferences',
+                'v2_submit_request',
+                'v2_request_change',
+                'v2_board',
+              ].includes(name)
+            ) {
+              body = await fixture.accounts(
+                name,
+                route.request().postDataJSON() ?? {},
+                role === 'super_admin',
+              );
+            } else if (url.pathname === '/auth/v1/token') {
+              const email = route.request().postDataJSON()?.email;
+              const account =
+                controls.accounts && email === 'another@foonyewsa.edu.my'
+                  ? {
+                      ...user,
+                      id: '00000000-0000-4000-8000-000000000099',
+                      email,
+                    }
+                  : user;
+              body = { ...session, user: account };
+            } else if (
+              controls.accounts &&
+              url.pathname === '/auth/v1/verify'
+            ) {
+              const { type, token_hash } = route.request().postDataJSON();
+              assert.equal(type, 'recovery');
+              if (token_hash === 'expired_link_fixture_0001') {
+                controls.expiredLink = true;
+                return route.fulfill({
+                  status: 403,
+                  json: { error_code: 'otp_expired', message: 'Expired' },
+                });
+              }
+              assert.equal(token_hash, 'valid_link_fixture_000001');
+              body = session;
+            } else if (
+              controls.accounts &&
+              url.pathname === '/auth/v1/logout'
+            ) {
+              if (url.searchParams.get('scope') === 'global')
+                controls.recoverySignedOut = true;
+              else controls.localSignedOut = true;
+              body = {};
+            } else if (url.pathname === '/auth/v1/signup') {
               signups++;
               body = { user, session: null };
-            } else if (url.pathname === '/auth/v1/user') body = user;
-            else if (url.pathname.endsWith('rpc/hw_summary'))
+            } else if (url.pathname === '/auth/v1/user') {
+              if (controls.accounts && route.request().method() === 'PUT')
+                controls.passwordChanged = true;
+              body = user;
+            } else if (url.pathname.endsWith('rpc/hw_summary'))
               body = { todo: 0, next: null, submitted: null, pending: null };
             else if (url.pathname.endsWith('/rpc/announcement_feed'))
               body = { items: [], groups: [], can_publish_club: false };
@@ -335,12 +395,20 @@ async function main() {
                 body = { id: user.id };
               } else
                 body = url.searchParams.has('id')
-                  ? profile
+                  ? controls.accounts &&
+                    url.searchParams.get('id') ===
+                      'eq.00000000-0000-4000-8000-000000000099'
+                    ? {
+                        ...profile,
+                        id: '00000000-0000-4000-8000-000000000099',
+                        display_name: 'Second account',
+                      }
+                    : profile
                   : [{ ...profile, platform_roles: { role: 'member' } }];
             } else if (url.pathname.endsWith('/platform_roles'))
               body = { role };
             else if (url.pathname.endsWith('/memberships'))
-              body = { status: 'active' };
+              body = controls.pendingMembership ? null : { status: 'active' };
             else if (url.pathname.endsWith('/club_settings'))
               body = { name: 'Campus Coding Club' };
             else if (url.pathname.endsWith('/membership_applications')) {
@@ -355,7 +423,11 @@ async function main() {
                 body = largeRoster.slice(offset, offset + limit);
               } else
                 body = url.searchParams.has('user_id')
-                  ? { status: 'approved' }
+                  ? {
+                      status: controls.pendingMembership
+                        ? 'pending'
+                        : 'approved',
+                    }
                   : approved
                     ? []
                     : [
@@ -1043,6 +1115,15 @@ async function main() {
             (value) => {
               role = value;
             },
+          );
+          controls.accounts = true;
+          role = 'member';
+          evidence.navigation.accounts = await navigation.accounts(
+            controls,
+            (value) => {
+              role = value;
+            },
+            () => profileReads,
           );
         }
         await context.close();

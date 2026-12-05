@@ -356,6 +356,121 @@ function navigationBrowser({ page, origin, basePath, email }) {
       controls.inside = true;
       return true;
     },
+    async accounts(controls, setRole, profileReads) {
+      await open(
+        '/recover/#type=recovery&token_hash=expired_link_fixture_0001',
+      );
+      await page.waitForURL((url) => !url.hash);
+      await button('Verify recovery link').click();
+      await page
+        .getByText(
+          'This recovery link is invalid or expired. Request a new code.',
+          { exact: true },
+        )
+        .waitFor();
+      assert.equal(
+        await page.getByLabel('New password', { exact: true }).count(),
+        0,
+      );
+      await open('/profile/');
+      await wait('/sign-in');
+
+      await open(
+        '/recover/#type=recovery&token_hash=valid_link_fixture_000001',
+      );
+      await page.waitForURL((url) => !url.hash);
+      const before = profileReads();
+      await button('Verify recovery link').click();
+      await page
+        .getByLabel('New password', { exact: true })
+        .fill('DifferentExample123');
+      assert.equal(profileReads(), before);
+      await button('Save password and sign out').click();
+      await wait('/sign-in');
+      assert.equal(controls.passwordChanged, true);
+      assert.equal(controls.recoverySignedOut, true);
+
+      controls.pendingMembership = true;
+      await openAndSignIn('/', '/');
+      await page
+        .getByRole('heading', { name: 'Membership under review', exact: true })
+        .waitFor();
+      await button('Check application status').waitFor();
+      assert.equal(await button('Apply for membership').count(), 0);
+      controls.pendingMembership = false;
+
+      await openAndSignIn('/settings/', '/settings');
+      await link('Notification preferences').click();
+      await page.waitForURL(
+        (url) => url.searchParams.get('view') === 'preferences',
+      );
+      await button('Deadline reminders · On').click();
+      await button('Deadline reminders · Off').waitFor();
+      await button('Deadline reminders · Off').click();
+      await button('Deadline reminders · On').waitFor();
+      await button('Back').click();
+      await wait('/settings');
+      await link('Privacy requests').click();
+      await button('New privacy request').click();
+      await page
+        .getByRole('radio', { name: 'Request account deletion', exact: true })
+        .click();
+      await page
+        .getByLabel('Details (optional)', { exact: true })
+        .fill('Phase 9 verification request');
+      await button('Submit request').click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Submit request', exact: true })
+        .click();
+      await page
+        .getByText('Request submitted for school review.', { exact: true })
+        .waitFor();
+      assert.equal(await button('Update request').count(), 0);
+
+      setRole('super_admin');
+      await openAndSignIn('/club-tools/?section=privacy', '/club-tools');
+      await page
+        .getByRole('radio', { name: 'School review queue', exact: true })
+        .click();
+      await page
+        .getByLabel('Reply to requester', { exact: true })
+        .fill('Please contact the school office.');
+      await page
+        .getByRole('radio', { name: 'Under review', exact: true })
+        .click();
+      await button('Update request').click();
+      await page
+        .getByText('School response · Please contact the school office.', {
+          exact: true,
+        })
+        .waitFor();
+
+      setRole('member');
+      await openAndSignIn('/profile/', '/profile');
+      await page
+        .getByRole('heading', { name: 'Alex Tan', exact: true })
+        .waitFor();
+      await button('Sign out of this device').click();
+      await wait('/sign-in');
+      assert.equal(controls.localSignedOut, true);
+      await page
+        .getByLabel('School email', { exact: true })
+        .fill('another@foonyewsa.edu.my');
+      await page.getByLabel('Password', { exact: true }).fill('Example123');
+      await button('Sign in').click();
+      await wait('/');
+      await page
+        .getByText('Welcome back, Second account!', { exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByText('Welcome back, Alex Tan!', { exact: true })
+          .count(),
+        0,
+      );
+      return true;
+    },
     async continuation() {
       await open(
         '/assignment/?id=' + assignment + '&mode=receipt&search=private',

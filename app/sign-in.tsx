@@ -31,10 +31,8 @@ export default function SignIn() {
   const { busy, start, finish } = useBusy();
   const [error, setError] = useState('');
   if (!configured) return <Redirect href="/" />;
-  if (session) {
-    if (recovery) return <Redirect href="/recover" />;
-    return <Redirect href={signinDestination(params)} />;
-  }
+  if (recovery) return <Redirect href="/recover" />;
+  if (session) return <Redirect href={signinDestination(params)} />;
   const login = async () => {
     setError('');
     if (!isSchoolEmail(normalizeEmail(email))) {

@@ -250,6 +250,12 @@ export const routes = {
     'Notifications',
     'bell',
     'member',
+    '/',
+    {
+      view: oneOf('preferences'),
+      filter: oneOf('due', 'feedback', 'grading'),
+      page,
+    },
   ),
   management: route(
     '/management',

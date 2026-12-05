@@ -14,7 +14,10 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView:
     jest.requireActual<typeof import('react-native')>('react-native').View,
 }));
-jest.mock('../src/lib/supabase', () => ({ client: jest.fn() }));
+jest.mock('../src/lib/supabase', () => {
+  const client = jest.fn();
+  return { client, passwordRecoveryClient: client };
+});
 jest.mock('../src/features/session', () => ({ useSession: jest.fn() }));
 
 test('recovery verifies an OTP before changing password and revokes refresh sessions', async () => {

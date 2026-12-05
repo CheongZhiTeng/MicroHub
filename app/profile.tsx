@@ -3,11 +3,11 @@ import { officeLabel } from '../src/features/identity';
 import { ProfilePhoto } from '../src/features/profile-photo';
 import { PositionLabels } from '../src/components/position-labels';
 import { useMemberPositions } from '../src/features/club/positions';
-import { useSession } from '../src/features/session';
+import { SignOut } from '../src/features/account/sign-out';
+import { accountV2 } from '../src/features/account/layout';
 import { hasBilingualNames, profileName } from '../src/lib/profile-name';
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   Body,
@@ -31,6 +31,7 @@ function ProfileForm({
   refresh: () => Promise<void>;
 }) {
   const { t, language } = useLanguage();
+  const classic = accountV2('profile');
   const positions = useMemberPositions(
     identity.member ? identity.profile.id : undefined,
   );
@@ -69,6 +70,7 @@ function ProfileForm({
         .select('id')
         .single();
       if (error || !data) throw error ?? new Error('Profile was not saved.');
+      await refresh();
       setMessage('Profile saved.');
     } catch (error) {
       setFailed(true);
@@ -77,8 +79,8 @@ function ProfileForm({
       finish();
     }
   };
-  return (
-    <Card>
+  const summary = (
+    <>
       <ProfilePhoto
         profile={identity.profile}
         refresh={refresh}
@@ -95,6 +97,15 @@ function ProfileForm({
       {identity.role === 'super_admin' && (
         <Body>{t(officeLabel(identity.office))}</Body>
       )}
+      {!classic && (
+        <Body>
+          {t(identity.member ? 'Active membership' : 'Membership not active')}
+        </Body>
+      )}
+    </>
+  );
+  const form = (
+    <>
       <SectionTitle icon="user">{t('Personal details')}</SectionTitle>
       {!!identity.profile.student_id && (
         <Body>
@@ -137,39 +148,18 @@ function ProfileForm({
         busy={busy}
         onPress={() => void save()}
       />
-    </Card>
+    </>
   );
-}
-function SignOut() {
-  const { t } = useLanguage();
-  const { session } = useSession();
-  const { busy, start, finish } = useBusy();
-  const [error, setError] = useState('');
-  if (!session) return null;
-  async function signOut() {
-    if (!start()) return;
-    setError('');
-    try {
-      const { error } = await client().auth.signOut({ scope: 'local' });
-      if (error) throw error;
-      router.replace('/sign-in');
-    } catch (error) {
-      setError(errorMessage(error));
-    } finally {
-      finish();
-    }
-  }
-  return (
+  return classic ? (
     <Card>
-      <Button
-        icon="logout"
-        title={t('Sign out of this device')}
-        variant="secondary"
-        busy={busy}
-        onPress={() => void signOut()}
-      />
-      {!!error && <Notice error text={error} />}
+      {summary}
+      {form}
     </Card>
+  ) : (
+    <>
+      <Card>{summary}</Card>
+      <Card>{form}</Card>
+    </>
   );
 }
 export default function Profile() {

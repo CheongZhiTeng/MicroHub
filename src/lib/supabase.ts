@@ -39,3 +39,22 @@ export function client() {
     throw new Error('Supabase is not configured. Follow docs/SETUP.md.');
   return supabase;
 }
+
+let recoveryClient: ReturnType<typeof createClient> | undefined;
+export function passwordRecoveryClient() {
+  if (!configured) return client();
+  // Recovery credentials must not hydrate the normal application session.
+  return (recoveryClient ??= createClient(
+    publicConfig.url!,
+    publicConfig.key!,
+    {
+      global: { fetch: createTimedFetch(fetch) },
+      auth: {
+        storageKey: 'microhub-password-recovery',
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    },
+  ));
+}

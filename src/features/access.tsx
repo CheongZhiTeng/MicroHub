@@ -5,6 +5,7 @@ import { Button, Loading, Notice } from '../components/ui';
 import { useIdentity, type Identity } from './identity';
 import { useSession } from './session';
 import { routes, signInHref, type RouteId } from '../navigation/routes';
+import { SignOut } from './account/sign-out';
 
 function SignInRedirect({ route }: { route?: RouteId }) {
   const params = useLocalSearchParams();
@@ -28,11 +29,11 @@ export function Access({
   const { session, loading: sessionLoading, recovery } = useSession();
   const { identity, loading, error, reload } = useIdentity();
   if (sessionLoading) return <Loading />;
+  if (recovery) return <Redirect href="/recover" />;
   if (!session) return <SignInRedirect route={route} />;
   const level = route && routes[route].access;
   const requiresAdmin = admin || level === 'admin' || level === 'clubAdmin';
   const requiresMember = member || level === 'member' || requiresAdmin;
-  if (recovery) return <Redirect href="/recover" />;
   if (loading && !identity) return <Loading />;
   if (error)
     return (
@@ -43,12 +44,15 @@ export function Access({
     );
   if (!identity || identity.profile.status !== 'active')
     return (
-      <Notice
-        error
-        text={t(
-          'Your account is unavailable. Contact your school administrator.',
-        )}
-      />
+      <>
+        <Notice
+          error
+          text={t(
+            'Your account is unavailable. Contact your school administrator.',
+          )}
+        />
+        <SignOut />
+      </>
     );
   if (requiresMember && !identity.member)
     return <Notice text={t('An approved club membership is required.')} />;

@@ -1,17 +1,20 @@
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import {
   Button,
   Card,
   Field,
+  Heading,
   Notice,
   Screen,
   PasswordField,
 } from '../src/components/ui';
 import { useSession } from '../src/features/session';
-import { client } from '../src/lib/supabase';
+import { client, passwordRecoveryClient } from '../src/lib/supabase';
+import { readRecoveryLink } from '../src/lib/recovery-link';
 import {
   errorMessage,
   isSchoolEmail,
@@ -21,17 +24,49 @@ import {
   normalizeEmail,
   validOtp,
 } from '../src/lib/validation';
+
+import { accountV2 } from '../src/features/account/layout';
+
+const classic = accountV2('recover');
+const expiredLink =
+  'This recovery link is invalid or expired. Request a new code.';
+const expiredCode =
+  'This code is invalid or expired. Try again or request a new one.';
+
+function invalidOtp(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'otp_expired'
+  );
+}
+
 export default function Recover() {
   const { t } = useLanguage();
-  const { recovery, setRecovery } = useSession();
+  const { recovery, setRecovery, session } = useSession();
   const [email, setEmail] = useState('');
   const [token, setToken] = useState('');
   const [password, setPassword] = useState('');
   const [sent, setSent] = useState(false);
   const [passwordSaved, setPasswordSaved] = useState(false);
   const { busy, start, finish } = useBusy();
-  const [message, setMessage] = useState('');
+  const [link] = useState(() =>
+    Platform.OS !== 'web' || typeof window === 'undefined'
+      ? null
+      : readRecoveryLink(window.location.href),
+  );
+  const linkToken = useRef(link?.token);
+  const [openingLink, setOpeningLink] = useState(Boolean(link?.token));
+  const [message, setMessage] = useState(
+    link && !link.token ? expiredLink : '',
+  );
   const [failed, setFailed] = useState(false);
+  const globallySignedOut = useRef(false);
+  useEffect(() => {
+    if (link)
+      window.history.replaceState(window.history.state, '', link.location);
+  }, [link]);
   const submit = async () => {
     if (!start()) return;
     setMessage('');
@@ -40,26 +75,50 @@ export default function Recover() {
       if (recovery) {
         if (!passwordSaved) {
           if (!validPassword(password)) throw new Error(PASSWORD_RULE);
-          const { error } = await client().auth.updateUser({ password });
+          const { error } = await passwordRecoveryClient().auth.updateUser({
+            password,
+          });
           if (error) throw error;
           setPasswordSaved(true);
           setPassword('');
         }
-        const { error: signOutError } = await client().auth.signOut({
-          scope: 'global',
-        });
-        if (signOutError) throw signOutError;
+        if (!globallySignedOut.current) {
+          const { error } = await passwordRecoveryClient().auth.signOut({
+            scope: 'global',
+          });
+          if (error) throw error;
+          globallySignedOut.current = true;
+        }
+        if (session) {
+          const { error } = await client().auth.signOut({ scope: 'local' });
+          if (error) throw error;
+        }
         setRecovery(false);
         router.replace('/sign-in');
+      } else if (openingLink && linkToken.current) {
+        const { error } = await passwordRecoveryClient().auth.verifyOtp({
+          token_hash: linkToken.current,
+          type: 'recovery',
+        });
+        if (error) {
+          if (!invalidOtp(error)) throw error;
+          linkToken.current = null;
+          setOpeningLink(false);
+          throw new Error(expiredLink);
+        }
+        linkToken.current = null;
+        setOpeningLink(false);
+        setRecovery(true);
       } else if (sent) {
         if (!validOtp(token))
           throw new Error('Enter the six-digit recovery code.');
-        const { error } = await client().auth.verifyOtp({
+        const { error } = await passwordRecoveryClient().auth.verifyOtp({
           email: normalizeEmail(email),
           token,
           type: 'recovery',
         });
-        if (error) throw error;
+        if (error) throw invalidOtp(error) ? new Error(expiredCode) : error;
+        setToken('');
         setRecovery(true);
       } else {
         if (!isSchoolEmail(normalizeEmail(email)))
@@ -81,7 +140,9 @@ export default function Recover() {
     if (!start()) return;
     try {
       if (recovery) {
-        const { error } = await client().auth.signOut();
+        const { error } = await passwordRecoveryClient().auth.signOut({
+          scope: 'local',
+        });
         if (error) throw error;
       }
       setRecovery(false);
@@ -100,6 +161,19 @@ export default function Recover() {
       subtitle={t('Use the code in your school email on this device.')}
     >
       <Card>
+        {!classic && (
+          <Heading>
+            {t(
+              recovery
+                ? 'Choose a new password'
+                : openingLink
+                  ? 'Confirm your recovery link'
+                  : sent
+                    ? 'Enter your recovery code'
+                    : 'Request a recovery code',
+            )}
+          </Heading>
+        )}
         {recovery ? (
           passwordSaved ? (
             <Notice
@@ -117,6 +191,10 @@ export default function Recover() {
               creating
             />
           )
+        ) : openingLink ? (
+          <Notice
+            text={t('Continue to verify this link and choose a new password.')}
+          />
         ) : (
           <>
             <Field
@@ -159,7 +237,9 @@ export default function Recover() {
             )}
           </>
         )}
-        {Boolean(message) && <Notice error={failed} text={message} />}
+        {Boolean(message) && (
+          <Notice error={failed || message === expiredLink} text={t(message)} />
+        )}
         <Button
           fullWidth
           title={
@@ -167,14 +247,16 @@ export default function Recover() {
               ? passwordSaved
                 ? t('Retry sign out')
                 : t('Save password and sign out')
-              : sent
-                ? t('Verify recovery code')
-                : t('Send recovery code')
+              : openingLink
+                ? t('Verify recovery link')
+                : sent
+                  ? t('Verify recovery code')
+                  : t('Send recovery code')
           }
           busy={busy}
           onPress={() => void submit()}
         />
-        {sent && !recovery && (
+        {(sent || openingLink) && !recovery && (
           <Button
             fullWidth
             title={t('Request a new recovery code')}
@@ -182,6 +264,8 @@ export default function Recover() {
             busy={busy}
             onPress={() => {
               setSent(false);
+              setOpeningLink(false);
+              linkToken.current = null;
               setToken('');
               setMessage('');
               setFailed(false);

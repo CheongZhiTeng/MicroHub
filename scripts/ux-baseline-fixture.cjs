@@ -142,6 +142,33 @@ async function createFixture() {
     return {
       close: () => db.close(),
       checkInCode,
+      accounts(name, params, reviewer) {
+        const actor = reviewer ? admin : alice;
+        if (name === 'hw_inbox')
+          return value(actor, 'hw_inbox($1)', [params.p_page]);
+        if (name === 'hw_preferences')
+          return value(actor, 'hw_preferences($1,$2,$3)', [
+            params.p_due,
+            params.p_feedback,
+            params.p_grading,
+          ]);
+        if (name === 'v2_submit_request')
+          return value(actor, 'v2_submit_request($1,$2,$3)', [
+            params.p_id,
+            params.p_kind,
+            params.p_description,
+          ]);
+        if (name === 'v2_request_change')
+          return value(actor, 'v2_request_change($1,$2,$3)', [
+            params.p_id,
+            params.p_status,
+            params.p_reply,
+          ]);
+        return value(actor, 'v2_board($1,$2)', [
+          params.p_section,
+          params.p_page,
+        ]);
+      },
       administration(name, params) {
         if (name === 'club_admin_panel')
           return value(admin, 'club_admin_panel($1,$2,$3,$4,$5)', [

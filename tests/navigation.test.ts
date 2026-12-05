@@ -35,6 +35,7 @@ test.each([
   ['homework', { scope: id, view: 'mine', page: '1', filter: 'todo' }],
   ['members', {}],
   ['settings', {}],
+  ['notifications', { view: 'preferences' }],
   ['administration', { page: '1' }],
   ['calendar', {}],
 ])(

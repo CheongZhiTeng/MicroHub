@@ -1,33 +1,32 @@
 import { Today } from '../../src/features/home/today';
 import { PositionLabels } from '../../src/components/position-labels';
 import { useMemberPositions } from '../../src/features/club/positions';
-import { hasBilingualNames, profileName } from '../../src/lib/profile-name';
+import { profileName } from '../../src/lib/profile-name';
 import { useLanguage } from '../../src/locales/provider';
 import {
   ClubHeader,
   ClubOverview,
   IdentityStats,
 } from '../../src/components/dashboard';
-import { useBusy } from '../../src/features/busy';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { Redirect, router } from 'expo-router';
 import {
-  Body,
   Button,
   Card,
   Heading,
   NavigationRow,
-  Field,
   Loading,
   Notice,
   Screen,
 } from '../../src/components/ui';
 import { useIdentity } from '../../src/features/identity';
-import { client } from '../../src/lib/supabase';
-import { errorMessage } from '../../src/lib/validation';
+import { Membership } from '../../src/features/account/membership';
+import { SignOut } from '../../src/features/account/sign-out';
+import { accountV2 } from '../../src/features/account/layout';
+import { useSession } from '../../src/features/session';
 export default function Home() {
   const { t, language } = useLanguage();
   const { identity, loading, error, reload } = useIdentity();
+  const { session, recovery, loading: sessionLoading } = useSession();
   const positions = useMemberPositions(
     identity?.member && identity.profile.status === 'active'
       ? identity.profile.id
@@ -35,24 +34,42 @@ export default function Home() {
   );
   const legacyHome = process.env.EXPO_PUBLIC_HOME_V2 === '1';
   const name = identity ? profileName(identity.profile, language) : '';
-  const { busy, start, finish } = useBusy();
-  const [message, setMessage] = useState('');
-  const [invite, setInvite] = useState('');
-  const apply = async (redeem = false) => {
-    if (!start()) return;
-    setMessage('');
-    try {
-      const { error } = redeem
-        ? await client().rpc('club_invite_redeem', { p_code: invite.trim() })
-        : await client().rpc('apply_for_membership');
-      if (error) throw error;
-      await reload();
-    } catch (error) {
-      setMessage(errorMessage(error));
-    } finally {
-      finish();
-    }
-  };
+  if (sessionLoading)
+    return (
+      <Screen title={t('Welcome to your club')}>
+        <Loading />
+      </Screen>
+    );
+  if (recovery) return <Redirect href="/recover" />;
+  if (!session) return <Redirect href="/sign-in" />;
+  if (!accountV2('membership') && identity?.profile.status === 'suspended')
+    return (
+      <Screen auth title={t('Account suspended')}>
+        <Notice
+          error
+          text={t(
+            'Your account is suspended. Contact your school club administrator.',
+          )}
+        />
+        <SignOut />
+      </Screen>
+    );
+  if (
+    !accountV2('membership') &&
+    identity &&
+    !identity.member &&
+    identity.profile.status === 'active'
+  )
+    return (
+      <Screen layout="settings" title={t('Club membership')}>
+        <Membership
+          key={identity.profile.id}
+          identity={identity}
+          reload={reload}
+        />
+        <SignOut />
+      </Screen>
+    );
   return (
     <Screen
       layout="dashboard"
@@ -88,64 +105,11 @@ export default function Home() {
                 />
               </Card>
             ) : !identity.member ? (
-              <Card>
-                <Heading>{t('Become a member')}</Heading>
-                <Body>
-                  {t(
-                    hasBilingualNames(identity.profile)
-                      ? 'Complete your profile, then request approval from a club administrator.'
-                      : 'Enter your name and class before applying for membership.',
-                  )}
-                </Body>
-                <Button
-                  title={t('Edit profile')}
-                  variant="secondary"
-                  onPress={() => router.push('/profile')}
-                />
-                {identity.office !== undefined && (
-                  <>
-                    <Field
-                      label={t('Invitation code')}
-                      value={invite}
-                      onChangeText={setInvite}
-                      maxLength={64}
-                    />
-                    <Button
-                      title={t('Join with invitation')}
-                      disabled={!invite.trim()}
-                      busy={busy}
-                      onPress={() => void apply(true)}
-                    />
-                  </>
-                )}
-                {identity.application === 'pending' ? (
-                  <>
-                    <Notice
-                      text={t('Your application is waiting for review.')}
-                    />
-                    <Button
-                      title={t('Check application status')}
-                      variant="secondary"
-                      onPress={() => void reload()}
-                    />
-                  </>
-                ) : (
-                  <>
-                    {identity.application === 'rejected' && (
-                      <Notice
-                        text={t(
-                          'Your previous application was declined. Contact your administrator or apply again after 24 hours.',
-                        )}
-                      />
-                    )}
-                    <Button
-                      title={t('Apply for membership')}
-                      busy={busy}
-                      onPress={() => void apply()}
-                    />
-                  </>
-                )}
-              </Card>
+              <Membership
+                key={identity.profile.id}
+                identity={identity}
+                reload={reload}
+              />
             ) : (
               <>
                 {legacyHome ? (
@@ -182,7 +146,6 @@ export default function Home() {
           </>
         )
       )}
-      {Boolean(message) && <Notice error text={message} />}
     </Screen>
   );
 }

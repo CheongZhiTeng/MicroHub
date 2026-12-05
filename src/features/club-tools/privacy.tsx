@@ -6,6 +6,7 @@ import {
   Card,
   CreationActions,
   Field,
+  Notice,
   SectionTitle,
 } from '../../components/ui';
 import { ConfirmDialog } from '../../components/confirm-dialog';
@@ -19,11 +20,16 @@ import {
   type PrivacyRequest,
 } from './api';
 import { ActionMessage, EmptyTool, ToolRefresh } from './controls';
+import { accountV2 } from '../account/layout';
+
+const legacy = accountV2('privacy');
+const ownRequest = (request: PrivacyRequest) => request.mine;
+const schoolRequest = (request: PrivacyRequest) => !request.mine;
 
 const kinds: Record<string, string> = {
   access: 'Access my data',
   correction: 'Correct my data',
-  deletion: 'Delete my account',
+  deletion: legacy ? 'Delete my account' : 'Request account deletion',
 };
 const statuses: Record<string, string> = {
   submitted: 'Submitted',
@@ -137,7 +143,13 @@ function RequestCard({
       <SectionTitle icon="shield">
         {t(kinds[item.kind] ?? item.kind)}
       </SectionTitle>
-      <Badge label={t(statuses[item.status] ?? item.status)} />
+      <Badge
+        label={t(
+          !legacy && item.kind === 'deletion' && item.status === 'completed'
+            ? 'Request completed'
+            : (statuses[item.status] ?? item.status),
+        )}
+      />
       <Body>{dueLabel(item.updated_at)}</Body>
       {item.requester && (
         <Body>
@@ -202,7 +214,17 @@ export function PrivacyBoard() {
   const { t } = useLanguage();
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(false);
-  const board = useToolBoard('privacy', page);
+  const [submitted, setSubmitted] = useState(false);
+  const [view, setView] = useState('all');
+  const board = useToolBoard(
+    'privacy',
+    page,
+    view === 'mine'
+      ? ownRequest
+      : view === 'school'
+        ? schoolRequest
+        : undefined,
+  );
   if (!board.data)
     return (
       <FetchState error={board.error && t(board.error)} retry={board.refresh} />
@@ -214,6 +236,10 @@ export function PrivacyBoard() {
         cancel={() => setEditing(false)}
         done={async () => {
           setEditing(false);
+          if (!legacy) {
+            setSubmitted(true);
+            setView('mine');
+          }
           setPage(0);
           await board.refresh();
         }}
@@ -221,10 +247,36 @@ export function PrivacyBoard() {
     );
   return (
     <>
+      {submitted && (
+        <Notice
+          tone="success"
+          text={t('Request submitted for school review.')}
+        />
+      )}
+      {!legacy && manage && (
+        <Card>
+          <Choices
+            items={[
+              ['all', t('All requests')],
+              ['mine', t('My requests')],
+              ['school', t('School review queue')],
+            ]}
+            value={view}
+            onChange={(value) => {
+              setView(value);
+              setPage(0);
+              setSubmitted(false);
+            }}
+          />
+        </Card>
+      )}
       <CreationActions>
         <Button
           title={t('New privacy request')}
-          onPress={() => setEditing(true)}
+          onPress={() => {
+            setEditing(true);
+            setSubmitted(false);
+          }}
         />
       </CreationActions>
       {!items.length && (
