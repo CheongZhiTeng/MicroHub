@@ -3,7 +3,7 @@ import { ScreenFrame, type ScreenProps } from './layouts/screen-frame';
 import { makeStyles } from './ui-styles';
 import { Link, type Href } from 'expo-router';
 import { useLanguage } from '../locales/provider';
-import { passwordChecks } from '../lib/validation';
+import { SCHOOL_EMAIL_SUFFIX, schoolEmailInput } from '../lib/validation';
 import { client } from '../lib/supabase';
 import {
   useEffect,
@@ -535,12 +535,14 @@ export function Field({
   onBlur,
   hint,
   error,
+  suffix,
   ...props
 }: TextInputProps & {
   label: string;
   inputRef?: Ref<InputHandle>;
   hint?: string;
   error?: string;
+  suffix?: string;
 }) {
   const id = useId();
   const [focused, setFocused] = useState(false);
@@ -549,33 +551,45 @@ export function Field({
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        {...props}
-        ref={inputRef}
-        accessibilityLabel={label}
-        aria-invalid={error && !classicComponent('field') ? true : undefined}
-        aria-describedby={
-          [error && id + '-error', hint && id + '-hint']
-            .filter(Boolean)
-            .join(' ') || undefined
-        }
-        placeholderTextColor={theme.color.muted}
-        onFocus={(event) => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={(event) => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
-        style={[
-          styles.input,
-          props.editable === false && styles.readOnly,
-          focused && styles.focused,
-          Boolean(error) && { borderColor: theme.color.error },
-          style,
-        ]}
-      />
+      <View style={suffix && styles.inputWithSuffix}>
+        <TextInput
+          {...props}
+          ref={inputRef}
+          accessibilityLabel={label}
+          aria-invalid={error && !classicComponent('field') ? true : undefined}
+          aria-describedby={
+            [
+              error && id + '-error',
+              hint && id + '-hint',
+              suffix && id + '-suffix',
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+          placeholderTextColor={theme.color.muted}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[
+            styles.input,
+            props.editable === false && styles.readOnly,
+            focused && styles.focused,
+            Boolean(error) && { borderColor: theme.color.error },
+            suffix && styles.suffixInput,
+            style,
+          ]}
+        />
+        {suffix && (
+          <Text nativeID={id + '-suffix'} style={styles.inputSuffix}>
+            {suffix}
+          </Text>
+        )}
+      </View>
       {error && (
         <View nativeID={id + '-error'}>
           <Notice text={error} error />
@@ -587,6 +601,26 @@ export function Field({
         </Text>
       )}
     </View>
+  );
+}
+export function SchoolEmailField({
+  value = '',
+  onChangeText,
+  ...props
+}: Omit<React.ComponentProps<typeof Field>, 'label' | 'suffix'>) {
+  const { t } = useLanguage();
+  return (
+    <Field
+      {...props}
+      label={t('School email')}
+      value={schoolEmailInput(value)}
+      onChangeText={(text) => onChangeText?.(schoolEmailInput(text))}
+      suffix={SCHOOL_EMAIL_SUFFIX}
+      autoCapitalize="none"
+      keyboardType="email-address"
+      autoComplete="email"
+      autoCorrect={false}
+    />
   );
 }
 export function PasswordField({
@@ -611,7 +645,7 @@ export function PasswordField({
   const [focused, setFocused] = useState(false);
   const ownRef = useRef<InputHandle>(null);
   const ref = inputRef ?? ownRef;
-  const rules = passwordChecks(value);
+  const hintId = useId();
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   return (
@@ -621,6 +655,7 @@ export function PasswordField({
         <TextInput
           ref={ref}
           accessibilityLabel={label}
+          aria-describedby={creating ? hintId : undefined}
           value={value}
           onChangeText={onChangeText}
           editable={editable}
@@ -658,29 +693,9 @@ export function PasswordField({
         </MotionPressable>
       </View>
       {creating && (
-        <View style={styles.rules}>
-          {rules.map((rule) => (
-            <View
-              key={rule.label}
-              style={[styles.rule, rule.met && styles.ruleMet]}
-              accessibilityLabel={`${t(rule.label)}: ${rule.met ? t('met') : t('not met')}`}
-            >
-              <Icon
-                name={rule.met ? 'check' : 'info'}
-                size={12}
-                color={rule.met ? theme.color.primaryDark : theme.color.muted}
-              />
-              <Text
-                style={[
-                  styles.ruleText,
-                  rule.met && { color: theme.color.primaryDark },
-                ]}
-              >
-                {t(rule.label)}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <Text nativeID={hintId} style={styles.caption}>
+          {t('At least 8 characters')}
+        </Text>
       )}
     </View>
   );

@@ -10,6 +10,7 @@ import {
   Notice,
   Screen,
   PasswordField,
+  SchoolEmailField,
   AuthSteps,
   Body,
 } from '../src/components/ui';
@@ -20,9 +21,8 @@ import {
   errorMessage,
   isSchoolEmail,
   SCHOOL_EMAIL_HINT,
-  validPassword,
-  PASSWORD_RULE,
-  normalizeEmail,
+  passwordError,
+  completeSchoolEmail,
   validOtp,
 } from '../src/lib/validation';
 export default function Register() {
@@ -42,13 +42,13 @@ export default function Register() {
     setFailed(false);
     if (!start()) return;
     try {
-      if (!isSchoolEmail(normalizeEmail(email)))
+      if (!isSchoolEmail(completeSchoolEmail(email)))
         throw new Error(SCHOOL_EMAIL_HINT);
       if (sent) {
         if (!validOtp(token))
           throw new Error('Enter the six-digit verification code.');
         const { error } = await client().auth.verifyOtp({
-          email: normalizeEmail(email),
+          email: completeSchoolEmail(email),
           token,
           type: 'signup',
         });
@@ -60,13 +60,14 @@ export default function Register() {
         if (error) throw error;
         router.replace('/');
       } else {
-        if (!validPassword(password)) throw new Error(PASSWORD_RULE);
+        const invalidPassword = passwordError(password);
+        if (invalidPassword) throw new Error(invalidPassword);
         const { error } = await client().auth.signUp({
-          email: normalizeEmail(email),
+          email: completeSchoolEmail(email),
           password,
         });
         if (error) throw error;
-        setEmail(normalizeEmail(email));
+        setEmail(completeSchoolEmail(email));
         setSent(true);
         setPassword('');
       }
@@ -84,7 +85,7 @@ export default function Register() {
     try {
       const { error } = await client().auth.resend({
         type: 'signup',
-        email: normalizeEmail(email),
+        email: completeSchoolEmail(email),
       });
       if (error) throw error;
       setToken('');
@@ -108,19 +109,13 @@ export default function Register() {
     >
       <Card>
         <AuthSteps step={sent ? 2 : 1} />
-        <Field
-          label={t('School email')}
+        <SchoolEmailField
           value={email}
           onChangeText={setEmail}
           editable={!sent && !busy}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          placeholder="name@foonyewsa.edu.my"
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}
-          autoCorrect={false}
         />
         {sent ? (
           <>
@@ -148,14 +143,14 @@ export default function Register() {
           <PasswordField
             inputRef={passwordRef}
             onSubmitEditing={() => void submit()}
-            label={t('Password (8–128 characters)')}
+            label={t('Password')}
             value={password}
             onChangeText={setPassword}
             editable={!busy}
             creating
           />
         )}
-        {Boolean(message) && <Notice error={failed} text={message} />}
+        {Boolean(message) && <Notice error={failed} text={t(message)} />}
         {failed &&
           message.toLowerCase().includes('sending confirmation email') && (
             <Body>
@@ -196,12 +191,12 @@ export default function Register() {
               setSent(false);
               return;
             }
-            if (!isSchoolEmail(normalizeEmail(email))) {
+            if (!isSchoolEmail(completeSchoolEmail(email))) {
               setFailed(true);
               setMessage('Enter your school email first.');
               return;
             }
-            setEmail(normalizeEmail(email));
+            setEmail(completeSchoolEmail(email));
             setPassword('');
             setSent(true);
           }}

@@ -1,6 +1,7 @@
 import {
   useContext,
   useState,
+  useSyncExternalStore,
   type PropsWithChildren,
   type ReactNode,
   type Ref,
@@ -45,6 +46,17 @@ export type ScreenProps = PropsWithChildren<{
   onScroll?: ScrollViewProps['onScroll'];
 }>;
 
+function subscribeToViewport(onChange: () => void) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('resize', onChange);
+  return () => window.removeEventListener('resize', onChange);
+}
+
+const viewportWidth = () => window.innerWidth;
+// The pre-rendered sign-in and registration pages use the single-column layout.
+const staticViewportWidth = () => 0;
+const noViewportSubscription = () => () => {};
+
 function ScreenBody({ children }: PropsWithChildren) {
   return children;
 }
@@ -71,8 +83,17 @@ export function ScreenFrame({
   const shell = useContext(ShellContext);
   const [legacy] = useState(() => usingLegacyScreen(shell.workspace));
   const [measured, setMeasured] = useState(0);
-  const screenWidth = shell.width || width;
+  const authWebWidth = useSyncExternalStore(
+    auth && Platform.OS === 'web'
+      ? subscribeToViewport
+      : noViewportSubscription,
+    auth && Platform.OS === 'web' ? viewportWidth : staticViewportWidth,
+    staticViewportWidth,
+  );
+  const screenWidth =
+    auth && Platform.OS === 'web' ? authWebWidth : shell.width || width;
   const desktop = screenWidth >= theme.breakpoint.expanded;
+  const sideAuth = auth && desktop;
   const gutters = desktop
     ? theme.space.xl
     : screenWidth >= theme.breakpoint.medium
@@ -95,13 +116,14 @@ export function ScreenFrame({
       : theme.measure[size]
     : wideEditor && screenWidth >= 900
       ? 1120
-      : layoutWidths[kind];
+      : sideAuth
+        ? 850
+        : layoutWidths[kind];
   const contentWidth = Math.min(
     measured || Math.max(0, screenWidth - gutters * 2),
     maxWidth,
   );
   const hero = auth || (dashboard && legacy);
-  const sideAuth = auth && desktop && legacy;
   const FooterLayout =
     kind === 'editor' && !legacy ? EditorActionHost : ScreenBody;
   return (
@@ -158,16 +180,16 @@ export function ScreenFrame({
               <View
                 style={{
                   flexDirection: sideAuth ? 'row' : 'column',
-                  gap: desktop ? 48 : 24,
+                  gap: sideAuth ? 28 : 24,
                   alignItems: sideAuth ? 'center' : undefined,
-                  paddingVertical: sideAuth ? 60 : 0,
+                  paddingVertical: sideAuth ? 20 : 0,
                 }}
               >
                 <View
                   style={[
                     styles.intro,
                     hero && styles.hero,
-                    sideAuth && { flex: 1, minHeight: 360, padding: 36 },
+                    sideAuth && { flex: 1, minHeight: 168, padding: 20 },
                   ]}
                 >
                   <View style={styles.heroCopy}>
@@ -177,7 +199,10 @@ export function ScreenFrame({
                       accessibilityRole="header"
                       style={[
                         styles.title,
-                        desktop && { fontSize: 38, lineHeight: 46 },
+                        desktop && {
+                          fontSize: sideAuth ? 30 : 38,
+                          lineHeight: sideAuth ? 36 : 46,
+                        },
                       ]}
                     >
                       {title}
@@ -188,7 +213,10 @@ export function ScreenFrame({
                   </View>
                   {hero && (
                     <View pointerEvents="none" style={styles.campus}>
-                      <Campus width={112} height={100} />
+                      <Campus
+                        width={sideAuth ? 68 : 112}
+                        height={sideAuth ? 60 : 100}
+                      />
                     </View>
                   )}
                 </View>

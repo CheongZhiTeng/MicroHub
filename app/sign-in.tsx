@@ -8,10 +8,10 @@ import type { InputHandle } from '../src/components/ui';
 import {
   Button,
   Card,
-  Field,
   Notice,
   Screen,
   PasswordField,
+  SchoolEmailField,
 } from '../src/components/ui';
 import { useSession } from '../src/features/session';
 import { client, configured } from '../src/lib/supabase';
@@ -19,7 +19,7 @@ import {
   errorMessage,
   isSchoolEmail,
   SCHOOL_EMAIL_HINT,
-  normalizeEmail,
+  completeSchoolEmail,
 } from '../src/lib/validation';
 import { en } from '../src/locales/en';
 export default function SignIn() {
@@ -39,7 +39,7 @@ export default function SignIn() {
   if (session) return <Redirect href={signinDestination(params)} />;
   const login = async () => {
     setError('');
-    if (!isSchoolEmail(normalizeEmail(email))) {
+    if (!isSchoolEmail(completeSchoolEmail(email))) {
       setError(SCHOOL_EMAIL_HINT);
       return;
     }
@@ -50,7 +50,7 @@ export default function SignIn() {
     if (!start()) return;
     try {
       const { error } = await client().auth.signInWithPassword({
-        email: normalizeEmail(email),
+        email: completeSchoolEmail(email),
         password,
       });
       if (error) throw error;
@@ -63,19 +63,13 @@ export default function SignIn() {
   return (
     <Screen auth title={t('Welcome back')} subtitle={t(en.tagline)}>
       <Card>
-        <Field
-          label={t('School email')}
+        <SchoolEmailField
           value={email}
           onChangeText={setEmail}
           editable={!busy}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          placeholder="name@foonyewsa.edu.my"
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}
-          autoCorrect={false}
         />
         <PasswordField
           inputRef={passwordRef}
@@ -85,7 +79,7 @@ export default function SignIn() {
           onChangeText={setPassword}
           editable={!busy}
         />
-        {Boolean(error) && <Notice error text={error} />}
+        {Boolean(error) && <Notice error text={t(error)} />}
         <Button
           fullWidth
           title={t('Sign in')}

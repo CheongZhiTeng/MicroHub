@@ -733,7 +733,6 @@ export const zh: Readonly<Record<string, string>> = {
   'Check your school inbox for a six-digit code. Codes expire after 10 minutes.':
     '请查收学校邮箱里的六位数验证码。验证码在 10 分钟后失效。',
   'Verification code': '验证码',
-  'Password (8–128 characters)': '密码（8 至 128 个字符）',
   'We couldn’t deliver your code. Contact your club administrator for help with verification emails.':
     '验证码发送失败，请联系学会管理员。',
   'Verify email': '验证邮箱',
@@ -761,11 +760,11 @@ export const zh: Readonly<Record<string, string>> = {
   'Request a new recovery code': '重新获取验证码',
   'Hide password': '隐藏密码',
   'Show password': '显示密码',
-  '8–128 characters': '8 至 128 个字符',
-  'A letter (A–Z)': '一个英文字母（A–Z）',
-  'A number (0–9)': '一个数字（0–9）',
-  'Use 8–128 characters, including at least one letter (A–Z) and one number (0–9).':
-    '密码须有 8 至 128 个字符，至少包含一个英文字母和一个数字。',
+  'At least 8 characters': '至少 8 个字符',
+  'Use at least 8 characters.': '请输入至少 8 个字符。',
+  'Use no more than 128 characters.': '密码最多可输入 128 个字符。',
+  'Include at least one letter (A–Z) and one number (0–9).':
+    '请至少输入一个英文字母和一个数字。',
   Cancel: '取消',
   Confirm: '确认',
   Account: '账号',

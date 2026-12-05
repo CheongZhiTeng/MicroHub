@@ -11,6 +11,7 @@ import {
   Notice,
   Screen,
   PasswordField,
+  SchoolEmailField,
 } from '../src/components/ui';
 import { useSession } from '../src/features/session';
 import { client, passwordRecoveryClient } from '../src/lib/supabase';
@@ -19,9 +20,8 @@ import {
   errorMessage,
   isSchoolEmail,
   SCHOOL_EMAIL_HINT,
-  validPassword,
-  PASSWORD_RULE,
-  normalizeEmail,
+  passwordError,
+  completeSchoolEmail,
   validOtp,
 } from '../src/lib/validation';
 
@@ -74,7 +74,8 @@ export default function Recover() {
     try {
       if (recovery) {
         if (!passwordSaved) {
-          if (!validPassword(password)) throw new Error(PASSWORD_RULE);
+          const invalidPassword = passwordError(password);
+          if (invalidPassword) throw new Error(invalidPassword);
           const { error } = await passwordRecoveryClient().auth.updateUser({
             password,
           });
@@ -113,7 +114,7 @@ export default function Recover() {
         if (!validOtp(token))
           throw new Error('Enter the six-digit recovery code.');
         const { error } = await passwordRecoveryClient().auth.verifyOtp({
-          email: normalizeEmail(email),
+          email: completeSchoolEmail(email),
           token,
           type: 'recovery',
         });
@@ -121,10 +122,10 @@ export default function Recover() {
         setToken('');
         setRecovery(true);
       } else {
-        if (!isSchoolEmail(normalizeEmail(email)))
+        if (!isSchoolEmail(completeSchoolEmail(email)))
           throw new Error(SCHOOL_EMAIL_HINT);
         const { error } = await client().auth.resetPasswordForEmail(
-          normalizeEmail(email),
+          completeSchoolEmail(email),
         );
         if (error) throw error;
         setSent(true);
@@ -197,16 +198,10 @@ export default function Recover() {
           />
         ) : (
           <>
-            <Field
-              label={t('School email')}
+            <SchoolEmailField
               value={email}
               onChangeText={setEmail}
               editable={!sent && !busy}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-              autoCorrect={false}
-              placeholder="name@foonyewsa.edu.my"
               returnKeyType="go"
               onSubmitEditing={() => {
                 if (!busy && !sent) void submit();

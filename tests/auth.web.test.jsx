@@ -75,13 +75,13 @@ test('Web Create account click reports invalid password, then accepts the correc
   try {
     await act(() => root.render(<Register />));
     await input('School email', 'sa000001@foonyewsa.edu.my');
-    await input('Password (8–128 characters)', 'Abc1234');
+    await input('Password', 'Abc1234');
     await click('Create account');
     expect(host.querySelector('[role="alert"]').textContent).toContain(
-      'Use 8–128 characters',
+      'Use at least 8 characters',
     );
     expect(signUp).not.toHaveBeenCalled();
-    await input('Password (8–128 characters)', 'Abcdef12');
+    await input('Password', 'Abcdef12');
     await click('Create account');
     expect(signUp).toHaveBeenCalledWith({
       email: 'sa000001@foonyewsa.edu.my',

@@ -1,4 +1,10 @@
-import { isSchoolEmail, studentId, validPassword } from '../src/lib/validation';
+import {
+  completeSchoolEmail,
+  isSchoolEmail,
+  schoolEmailInput,
+  studentId,
+  validPassword,
+} from '../src/lib/validation';
 describe('school account validation', () => {
   test.each([
     'sa000001@foonyewsa.edu.my',
@@ -40,3 +46,21 @@ describe('school account validation', () => {
     expect(validPassword(password)).toBe(false),
   );
 });
+
+test.each([
+  ['staff.name', 'staff.name@foonyewsa.edu.my'],
+  [' STAFF+CLUB@FOONYEWSA.EDU.MY ', 'staff+club@foonyewsa.edu.my'],
+  ['000101', '000101@foonyewsa.edu.my'],
+])(
+  'completes a school login without duplicating the suffix',
+  (input, expected) => {
+    expect(completeSchoolEmail(schoolEmailInput(input))).toBe(expected);
+  },
+);
+test.each(['', 'staff@outside.test', 'staff@@foonyewsa.edu.my'])(
+  'keeps invalid school login input invalid',
+  (input) =>
+    expect(isSchoolEmail(completeSchoolEmail(schoolEmailInput(input)))).toBe(
+      false,
+    ),
+);

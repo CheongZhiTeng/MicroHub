@@ -34,7 +34,7 @@ test('invalid school email never reaches Auth', async () => {
     'student@example.com',
   );
   await fireEvent.changeText(
-    screen.getByLabelText('Password (8–128 characters)'),
+    screen.getByLabelText('Password'),
     'long-passphrase1',
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
@@ -57,7 +57,7 @@ test('registration requires verification before navigating to the club', async (
     'school.office@foonyewsa.edu.my',
   );
   await fireEvent.changeText(
-    screen.getByLabelText('Password (8–128 characters)'),
+    screen.getByLabelText('Password'),
     'long-passphrase1',
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
@@ -83,24 +83,23 @@ test('registration requires verification before navigating to the club', async (
   });
 });
 
-test.each(['abc1234', 'abcdefgh', '12345678'])(
+test.each([
+  ['abc1234', 'Use at least 8 characters.'],
+  ['abcdefgh', 'Include at least one letter (A–Z) and one number (0–9).'],
+  ['12345678', 'Include at least one letter (A–Z) and one number (0–9).'],
+])(
   'invalid password %s produces an alert and sends no signup',
-  async (password) => {
+  async (password, message) => {
     await render(<Register />);
     await fireEvent.changeText(
       screen.getByLabelText('School email'),
       'school.office@foonyewsa.edu.my',
     );
-    await fireEvent.changeText(
-      screen.getByLabelText('Password (8–128 characters)'),
-      password,
-    );
+    await fireEvent.changeText(screen.getByLabelText('Password'), password);
     await fireEvent.press(
       screen.getByRole('button', { name: 'Create account' }),
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Use 8–128 characters/,
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(signUp).not.toHaveBeenCalled();
   },
 );
@@ -114,14 +113,9 @@ test('exactly eight characters with a letter and digit reach Auth; SMTP failure 
     screen.getByLabelText('School email'),
     ' SA000001@FOONYEWSA.EDU.MY ',
   );
-  await fireEvent.changeText(
-    screen.getByLabelText('Password (8–128 characters)'),
-    'Abcdef12',
-  );
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'Abcdef12');
   await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
-  expect(
-    screen.getByLabelText('Password (8–128 characters)').props.secureTextEntry,
-  ).toBe(false);
+  expect(screen.getByLabelText('Password').props.secureTextEntry).toBe(false);
   await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
   expect(signUp).toHaveBeenCalledWith({
     email: 'sa000001@foonyewsa.edu.my',
@@ -160,14 +154,8 @@ test('keyboard submit and pasted spaced OTP retain the verified signup flow', as
     screen.getByLabelText('School email'),
     'sa000001@foonyewsa.edu.my',
   );
-  await fireEvent.changeText(
-    screen.getByLabelText('Password (8–128 characters)'),
-    'Example123',
-  );
-  await fireEvent(
-    screen.getByLabelText('Password (8–128 characters)'),
-    'submitEditing',
-  );
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'Example123');
+  await fireEvent(screen.getByLabelText('Password'), 'submitEditing');
   const otp = await screen.findByLabelText('Verification code');
   await fireEvent.changeText(otp, '123 456');
   await fireEvent(otp, 'submitEditing');

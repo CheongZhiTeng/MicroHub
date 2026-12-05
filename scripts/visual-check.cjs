@@ -712,7 +712,7 @@ async function main() {
           .filter({ visible: true })
           .fill(user.email);
         await page
-          .getByLabel('Password (8–128 characters)', { exact: true })
+          .getByLabel('Password', { exact: true })
           .filter({ visible: true })
           .fill('short');
         await click('Create account');
@@ -720,11 +720,11 @@ async function main() {
         assert.equal(signups, 0);
         await snapshot('registration-error');
         await page
-          .getByLabel('Password (8–128 characters)', { exact: true })
+          .getByLabel('Password', { exact: true })
           .filter({ visible: true })
           .fill('Example123');
         await page
-          .getByLabel('Password (8–128 characters)', { exact: true })
+          .getByLabel('Password', { exact: true })
           .filter({ visible: true })
           .press('Enter');
         await page

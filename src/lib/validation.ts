@@ -9,18 +9,15 @@ export function studentId(email: string): string | null {
     ? (/^sa([0-9]{6})@/i.exec(email)?.[1] ?? null)
     : null;
 }
-export function passwordChecks(value: string) {
-  return [
-    {
-      label: '8–128 characters',
-      met: value.length >= 8 && value.length <= 128,
-    },
-    { label: 'A letter (A–Z)', met: /[A-Za-z]/.test(value) },
-    { label: 'A number (0–9)', met: /[0-9]/.test(value) },
-  ];
+export function passwordError(password: string): string | undefined {
+  if (password.length < 8) return 'Use at least 8 characters.';
+  if (password.length > 128) return 'Use no more than 128 characters.';
+  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password))
+    return 'Include at least one letter (A–Z) and one number (0–9).';
 }
+
 export function validPassword(password: string): boolean {
-  return passwordChecks(password).every((rule) => rule.met);
+  return passwordError(password) === undefined;
 }
 export function errorMessage(error: unknown): string {
   return typeof error === 'object' &&
@@ -31,8 +28,20 @@ export function errorMessage(error: unknown): string {
     : 'Something went wrong. Please try again.';
 }
 
-export const PASSWORD_RULE =
-  'Use 8–128 characters, including at least one letter (A–Z) and one number (0–9).';
+export const SCHOOL_EMAIL_SUFFIX = '@foonyewsa.edu.my';
+
+export function schoolEmailInput(value: string) {
+  const trimmed = value.trim();
+  return isSchoolEmail(trimmed)
+    ? trimmed.slice(0, -SCHOOL_EMAIL_SUFFIX.length)
+    : value;
+}
+
+export function completeSchoolEmail(input: string) {
+  const value = normalizeEmail(input);
+  return value.includes('@') ? value : value + SCHOOL_EMAIL_SUFFIX;
+}
+
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
