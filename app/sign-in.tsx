@@ -2,7 +2,8 @@ import { signinDestination } from '../src/navigation/routes';
 import { useLanguage } from '../src/locales/provider';
 import { useBusy } from '../src/features/busy';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import type { InputHandle } from '../src/components/ui';
 import {
   Button,
@@ -30,6 +31,9 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const { busy, start, finish } = useBusy();
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (Platform.OS === 'web') performance.mark('microhub:sign-in-ready');
+  }, []);
   if (!configured) return <Redirect href="/" />;
   if (recovery) return <Redirect href="/recover" />;
   if (session) return <Redirect href={signinDestination(params)} />;

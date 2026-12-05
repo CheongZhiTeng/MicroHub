@@ -40,6 +40,7 @@ export type ScreenProps = PropsWithChildren<{
   size?: 'reading' | 'workspace' | 'data';
   layout?: Layout;
   wideEditor?: boolean;
+  immediate?: boolean;
   scrollRef?: Ref<React.ComponentRef<typeof ScrollView>>;
   onScroll?: ScrollViewProps['onScroll'];
 }>;
@@ -59,6 +60,7 @@ export function ScreenFrame({
   size = 'reading',
   layout,
   wideEditor = false,
+  immediate,
   scrollRef,
   onScroll,
 }: ScreenProps & { brand: ReactNode; languageControl: ReactNode }) {
@@ -131,6 +133,7 @@ export function ScreenFrame({
           >
             <Reveal
               testID="screen-content"
+              immediate={immediate}
               style={{
                 width: '100%',
                 maxWidth,

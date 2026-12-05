@@ -190,7 +190,7 @@ function ResourceDetail({
     }
   }
   return (
-    <Card>
+    <Card immediate>
       <SectionTitle icon="book">{item.title}</SectionTitle>
       <Badge label={item.group_name ?? t('Big class')} />
       <Body>
@@ -311,6 +311,7 @@ export default function Resources() {
   return (
     <Screen
       layout={validId ? 'detail' : 'list'}
+      immediate
       title={t('Learning resources')}
     >
       <Access route="resources">

@@ -1,6 +1,6 @@
 import { classicComponent } from './component-variants';
 import { StyleSheet } from 'react-native';
-import type { Theme } from '../theme/tokens';
+import { darkTheme, theme as lightTheme, type Theme } from '../theme/tokens';
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -304,6 +304,12 @@ const createStyles = (theme: Theme) =>
   });
 
 const stylesByTheme = new WeakMap<Theme, ReturnType<typeof createStyles>>();
+
+// Expo collects the server stylesheet before rendering the route tree.
+if (process.env.EXPO_PUBLIC_UNCACHED_UI_STYLES !== '1') {
+  stylesByTheme.set(lightTheme, createStyles(lightTheme));
+  stylesByTheme.set(darkTheme, createStyles(darkTheme));
+}
 
 export function makeStyles(theme: Theme) {
   if (process.env.EXPO_PUBLIC_UNCACHED_UI_STYLES === '1')

@@ -13,6 +13,7 @@ import {
   Easing,
   Platform,
   Pressable,
+  View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -58,16 +59,26 @@ export function MotionProvider({ children }: PropsWithChildren) {
   );
 }
 export const useReducedMotion = () => useContext(MotionContext);
-export function Reveal({
-  children,
-  style,
-  delay = 0,
-  testID,
-}: PropsWithChildren<{
+type RevealProps = PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
   delay?: number;
   testID?: string;
-}>) {
+}>;
+
+export function Reveal({
+  immediate,
+  ...props
+}: RevealProps & { immediate?: boolean }) {
+  return immediate ? (
+    <View style={props.style} testID={props.testID}>
+      {props.children}
+    </View>
+  ) : (
+    <AnimatedReveal {...props} />
+  );
+}
+
+function AnimatedReveal({ children, style, delay = 0, testID }: RevealProps) {
   const reduced = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(1));
   useEffect(() => {

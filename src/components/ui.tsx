@@ -86,11 +86,21 @@ export function Panel({
   children,
   style,
   delay = 0,
-}: PropsWithChildren<{ style?: StyleProp<ViewStyle>; delay?: number }>) {
+  immediate,
+}: PropsWithChildren<{
+  style?: StyleProp<ViewStyle>;
+  delay?: number;
+  immediate?: boolean;
+}>) {
   const { theme } = useTheme();
   const styles = makeStyles(theme);
   return (
-    <Reveal testID="motion-card" delay={delay} style={[styles.card, style]}>
+    <Reveal
+      testID="motion-card"
+      delay={delay}
+      immediate={immediate}
+      style={[styles.card, style]}
+    >
       {children}
     </Reveal>
   );

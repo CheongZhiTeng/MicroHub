@@ -5,6 +5,7 @@ import { MotionProvider, useReducedMotion } from '../src/components/motion';
 import { ThemeProvider, useTheme } from '../src/theme/provider';
 import { AppShell } from '../src/components/app-shell';
 import { Stack } from 'expo-router';
+import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '../src/features/session';
@@ -21,7 +22,12 @@ function Navigation() {
           animation: reduced ? 'none' : 'fade',
           animationDuration: 200,
         }}
-      />
+      >
+        <Stack.Screen
+          name="resources"
+          options={Platform.OS === 'web' ? { animation: 'none' } : undefined}
+        />
+      </Stack>
     </AppShell>
   );
 }

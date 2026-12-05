@@ -99,10 +99,31 @@ async function measure(browser, site) {
       uploadThroughput: 93750,
     });
     const run = async () => {
-      await page.goto(site.origin + base + '/sign-in/');
+      const response = await page.goto(site.origin + base + '/sign-in/', {
+        waitUntil: 'domcontentloaded',
+      });
       await page.getByLabel('School email', { exact: true }).waitFor();
-      const usable = await page.evaluate(() => performance.now());
+      const prerendered = (await response.text()).includes(
+        'aria-label="School email"',
+      );
+      if (prerendered)
+        await page.waitForFunction(
+          () =>
+            performance.getEntriesByName('microhub:sign-in-ready').length > 0,
+        );
+      const usable = await page.evaluate(
+        () =>
+          performance.getEntriesByName('microhub:sign-in-ready')[0]
+            ?.startTime ?? performance.now(),
+      );
       await page.waitForFunction(() => window.lab.lcp > 0);
+      // Include the paint and layout work following hydration in the sample.
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve));
+          }),
+      );
       return page.evaluate((ready) => {
         const events = performance.getEntriesByType('resource');
         const js = events.filter((resource) =>
@@ -200,7 +221,9 @@ async function main() {
     for (const site of sites) site.server.close();
   }
 }
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (require.main === module)
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+module.exports = { serve };
