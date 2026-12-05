@@ -41,3 +41,5 @@ CI 的 `browser-baseline` 任务使用锁定版本的 Playwright，保留 `ux-ba
 阶段 6 的四个切片和独立回退开关见 [学习工作区](screens/LEARNING.md)。
 
 阶段 11 的同数据对照、真人验收任务和发布拦截见 [V2／V3 回归与对照](REGRESSION.md)。
+
+阶段 12 的候选版本、制品、回滚演练和正式发布条件见 [发布检查清单](RELEASE_CHECKLIST.md)。

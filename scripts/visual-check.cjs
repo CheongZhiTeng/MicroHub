@@ -9,7 +9,8 @@ const assert = require('node:assert/strict');
 const { createFixture, clock, revision } = require('./ux-baseline-fixture.cjs');
 const { navigationBrowser } = require('./navigation-browser.cjs');
 const { checkResource, checkHomework } = require('./ux-baseline-browser.cjs');
-const root = path.resolve(
+const { checkRollback } = require('./rollback-browser.cjs');
+let root = path.resolve(
   process.env.VISUAL_EXPORT_DIR || '/tmp/microhub-ui-web',
 );
 const output = path.resolve(
@@ -1125,6 +1126,27 @@ async function main() {
             },
             () => profileReads,
           );
+        }
+        if (navigation && process.env.VISUAL_ROLLBACK_EXPORT_DIR) {
+          controls.homework = true;
+          controls.accounts = false;
+          role = 'member';
+          const previousRoot = root;
+          try {
+            evidence.rollback = await checkRollback({
+              page,
+              origin,
+              basePath,
+              controls,
+              fixture,
+              email: user.email,
+              restore: () => {
+                root = path.resolve(process.env.VISUAL_ROLLBACK_EXPORT_DIR);
+              },
+            });
+          } finally {
+            root = previousRoot;
+          }
         }
         await context.close();
         console.log(`Checked ${size.name} ${scheme}`);

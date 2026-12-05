@@ -1,0 +1,15 @@
+{
+  "chromium": "156.0.8078.79",
+  "basePath": "",
+  "screenChecks": 17,
+  "rollback": {
+    "candidate": "0f8ec77f81fdbc00906064927735f50a7740b77c",
+    "stable": "e314d270e163a104e5bfc570d89ca5194d9a60cc",
+    "homepage": true,
+    "loginContinuation": true,
+    "anonymousReceiptHidden": true,
+    "sameReceipt": true,
+    "downloadBytes": 23,
+    "outsiderDenied": true
+  }
+}
