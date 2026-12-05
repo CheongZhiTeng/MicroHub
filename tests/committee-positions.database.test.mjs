@@ -139,7 +139,7 @@ test('multiple positions preserve existing assignments and enforce directory vis
 });
 
 test('bilingual titles preserve assignments, reject stale edits and use existing visibility rules', async (t) => {
-  const migration = '20261205114828_bilingual_committee_positions.sql';
+  const migration = '20261205120812_bilingual_committee_positions.sql';
   const { db, as } = await homeworkBackend({ beforeMigration: migration });
   t.after(() => db.close());
   const [secretary, chair] = [randomUUID(), randomUUID()];
