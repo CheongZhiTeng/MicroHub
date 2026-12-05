@@ -1,0 +1,375 @@
+{
+  "chromium": "156.0.8078.79",
+  "baseline": [
+    {
+      "cold": {
+        "lcp": 4364,
+        "cls": 0.009478672985781991,
+        "longTasks": 5,
+        "usable": 4450,
+        "ttfb": 44,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 469122,
+        "heap": 13366569
+      },
+      "warm": {
+        "lcp": 988,
+        "cls": 0.009478672985781991,
+        "longTasks": 1,
+        "usable": 1054,
+        "ttfb": 2,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 0,
+        "heap": 19100890
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4152,
+        "cls": 0.009478672985781991,
+        "longTasks": 3,
+        "usable": 4309,
+        "ttfb": 6,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 469122,
+        "heap": 13302988
+      },
+      "warm": {
+        "lcp": 712,
+        "cls": 0,
+        "longTasks": 1,
+        "usable": 761,
+        "ttfb": 2,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 0,
+        "heap": 19132026
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4240,
+        "cls": 0.009478672985781991,
+        "longTasks": 4,
+        "usable": 4377,
+        "ttfb": 3,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 469122,
+        "heap": 13302226
+      },
+      "warm": {
+        "lcp": 1012,
+        "cls": 0.009478672985781991,
+        "longTasks": 3,
+        "usable": 1081,
+        "ttfb": 4,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 0,
+        "heap": 19138740
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4404,
+        "cls": 0.009478672985781991,
+        "longTasks": 5,
+        "usable": 4427,
+        "ttfb": 5,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 469122,
+        "heap": 13334909
+      },
+      "warm": {
+        "lcp": 852,
+        "cls": 0.009478672985781991,
+        "longTasks": 1,
+        "usable": 905,
+        "ttfb": 2,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 0,
+        "heap": 19130803
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4360,
+        "cls": 0.009478672985781991,
+        "longTasks": 4,
+        "usable": 4488,
+        "ttfb": 4,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 469122,
+        "heap": 13335081
+      },
+      "warm": {
+        "lcp": 936,
+        "cls": 0.009478672985781991,
+        "longTasks": 2,
+        "usable": 994,
+        "ttfb": 5,
+        "requests": 6,
+        "jsRaw": 1762316,
+        "jsTransfer": 0,
+        "heap": 19200366
+      }
+    }
+  ],
+  "candidate": [
+    {
+      "cold": {
+        "lcp": 4364,
+        "cls": 0.009478672985781991,
+        "longTasks": 4,
+        "usable": 4418,
+        "ttfb": 3,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 488898,
+        "heap": 12897813
+      },
+      "warm": {
+        "lcp": 832,
+        "cls": 0.009478672985781991,
+        "longTasks": 1,
+        "usable": 893,
+        "ttfb": 3,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 0,
+        "heap": 17648193
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4444,
+        "cls": 0.009478672985781991,
+        "longTasks": 5,
+        "usable": 4852,
+        "ttfb": 8,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 488898,
+        "heap": 12871544
+      },
+      "warm": {
+        "lcp": 824,
+        "cls": 0.009478672985781991,
+        "longTasks": 1,
+        "usable": 878,
+        "ttfb": 2,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 0,
+        "heap": 17599079
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4308,
+        "cls": 0.009478672985781991,
+        "longTasks": 5,
+        "usable": 4367,
+        "ttfb": 4,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 488898,
+        "heap": 12832188
+      },
+      "warm": {
+        "lcp": 908,
+        "cls": 0.009478672985781991,
+        "longTasks": 2,
+        "usable": 960,
+        "ttfb": 2,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 0,
+        "heap": 17613216
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4376,
+        "cls": 0.009478672985781991,
+        "longTasks": 5,
+        "usable": 4497,
+        "ttfb": 4,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 488898,
+        "heap": 12858089
+      },
+      "warm": {
+        "lcp": 880,
+        "cls": 0.009478672985781991,
+        "longTasks": 1,
+        "usable": 966,
+        "ttfb": 2,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 0,
+        "heap": 17630377
+      }
+    },
+    {
+      "cold": {
+        "lcp": 4276,
+        "cls": 0.009478672985781991,
+        "longTasks": 3,
+        "usable": 4352,
+        "ttfb": 6,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 488898,
+        "heap": 12857776
+      },
+      "warm": {
+        "lcp": 856,
+        "cls": 0.009478672985781991,
+        "longTasks": 1,
+        "usable": 912,
+        "ttfb": 4,
+        "requests": 6,
+        "jsRaw": 1825247,
+        "jsTransfer": 0,
+        "heap": 17687287
+      }
+    }
+  ],
+  "layout": [
+    {
+      "width": 320,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 320,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 390,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 390,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 430,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 430,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 768,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 768,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 820,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 820,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1024,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1024,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1280,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1280,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1440,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1440,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1920,
+      "colorScheme": "light",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    },
+    {
+      "width": 1920,
+      "colorScheme": "dark",
+      "english": true,
+      "chinese": true,
+      "keyboard": true
+    }
+  ]
+}
