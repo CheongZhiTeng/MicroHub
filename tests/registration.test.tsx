@@ -5,12 +5,12 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import Register from '../app/register';
-jest.mock('../src/features/session', () => ({
-  useSession: () => ({ recovery: false }),
-}));
 import { client } from '../src/lib/supabase';
 import { router } from 'expo-router';
 
+jest.mock('../src/features/session', () => ({
+  useSession: () => ({ recovery: false }),
+}));
 jest.mock('expo-router', () => ({ router: { replace: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView:

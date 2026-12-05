@@ -2,7 +2,7 @@ import { classicComponent } from './component-variants';
 import { StyleSheet } from 'react-native';
 import type { Theme } from '../theme/tokens';
 
-export const makeStyles = (theme: Theme) =>
+const createStyles = (theme: Theme) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.color.background },
     scroll: {
@@ -302,3 +302,15 @@ export const makeStyles = (theme: Theme) =>
       justifyContent: 'center',
     },
   });
+
+const stylesByTheme = new WeakMap<Theme, ReturnType<typeof createStyles>>();
+
+export function makeStyles(theme: Theme) {
+  if (process.env.EXPO_PUBLIC_UNCACHED_UI_STYLES === '1')
+    return createStyles(theme);
+  const cached = stylesByTheme.get(theme);
+  if (cached) return cached;
+  const styles = createStyles(theme);
+  stylesByTheme.set(theme, styles);
+  return styles;
+}

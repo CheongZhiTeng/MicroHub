@@ -87,10 +87,13 @@ export async function eventsInRange(
   scope: string,
   after: string,
   before: string,
+  signal?: AbortSignal,
 ) {
   const byId = new Map<string, ClassEvent>();
   for (let page = 0; ; page++) {
-    const rows = await eventPage(scope, after, before, page);
+    if (signal?.aborted) throw Error('Calendar request was cancelled.');
+    const rows = await eventPage(scope, after, before, page, false, signal);
+    if (signal?.aborted) throw Error('Calendar request was cancelled.');
     for (const row of rows.slice(0, 20)) byId.set(row.id, row);
     if (rows.length <= 20) return [...byId.values()];
   }

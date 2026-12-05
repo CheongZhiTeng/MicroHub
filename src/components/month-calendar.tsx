@@ -140,6 +140,7 @@ export function MonthCalendar({
     return () => clearInterval(tick);
   }, []);
   const [localDay, setLocalDay] = useState(today);
+  const [focusedDay, setFocusedDay] = useState<string>();
   const selected = activeDay ?? localDay;
   const setSelected = selectDay ?? setLocalDay;
   const view = standalone ? (activeView ?? 'month') : 'month';
@@ -157,16 +158,23 @@ export function MonthCalendar({
   const after = new Date(start - offset).toISOString();
   const before = new Date(end - offset).toISOString();
   const deadlines = useFocusedQuery(
-    useCallback(async () => {
-      const { data, error } = await client().rpc('daily_due', {
-        p_scope: scope,
-        p_after: after,
-        p_before: before,
-      });
-      if (error?.code === 'PGRST202') return null;
-      if (error) throw error;
-      return (data ?? []) as Deadline[];
-    }, [scope, after, before]),
+    useCallback(
+      async (signal: AbortSignal) => {
+        const query = client().rpc('daily_due', {
+          p_scope: scope,
+          p_after: after,
+          p_before: before,
+        });
+        const { data, error } = await (process.env
+          .EXPO_PUBLIC_CALENDAR_REQUESTS_V2 === '1'
+          ? query
+          : query.abortSignal(signal));
+        if (error?.code === 'PGRST202') return null;
+        if (error) throw error;
+        return (data ?? []) as Deadline[];
+      },
+      [scope, after, before],
+    ),
   );
   const dueOn = (ms: number) =>
     (deadlines.data ?? []).filter((item) => {
@@ -175,7 +183,15 @@ export function MonthCalendar({
     });
   const result = useFocusedQuery(
     useCallback(
-      () => eventsInRange(scope, after, before),
+      (signal: AbortSignal) =>
+        eventsInRange(
+          scope,
+          after,
+          before,
+          process.env.EXPO_PUBLIC_CALENDAR_REQUESTS_V2 === '1'
+            ? undefined
+            : signal,
+        ),
       [scope, after, before],
     ),
   );
@@ -302,6 +318,8 @@ export function MonthCalendar({
                       .filter(Boolean)
                       .join(' · ')}
                     onPress={() => setSelected(key)}
+                    onFocus={() => setFocusedDay(key)}
+                    onBlur={() => setFocusedDay(undefined)}
                     style={{
                       flex: 1,
                       minHeight: 44,
@@ -311,9 +329,11 @@ export function MonthCalendar({
                       backgroundColor: active
                         ? theme.color.selected
                         : 'transparent',
-                      borderWidth: 1,
+                      borderWidth: focusedDay === key ? 2 : 1,
                       borderColor:
-                        key === today ? theme.color.primary : 'transparent',
+                        focusedDay === key || key === today
+                          ? theme.color.primary
+                          : 'transparent',
                     }}
                   >
                     <Text

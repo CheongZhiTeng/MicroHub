@@ -62,11 +62,52 @@ async function checkResource({
     return detail;
   }
 
+  if (process.env.VISUAL_RESOURCE_STRESS === '1') {
+    const cdp = await page.context().newCDPSession(page);
+    const retained = async () => {
+      await cdp.send('HeapProfiler.collectGarbage');
+      return (await cdp.send('Runtime.getHeapUsage')).usedSize;
+    };
+    const before = await retained();
+    const warmMs = [];
+    for (let cycle = 0; cycle < 30; cycle++) {
+      await page.goBack();
+      await button(resourceTitle).waitFor();
+      const start = performance.now();
+      await click(resourceTitle);
+      await download.waitFor();
+      warmMs.push(Math.round(performance.now() - start));
+    }
+    detail.stress = { before, after: await retained(), warmMs };
+    await cdp.detach();
+    await page.evaluate(() => {
+      const create = URL.createObjectURL.bind(URL);
+      const revoke = URL.revokeObjectURL.bind(URL);
+      const live = new Set();
+      window.visualBlobUrls = live;
+      URL.createObjectURL = (blob) => {
+        const url = create(blob);
+        live.add(url);
+        return url;
+      };
+      URL.revokeObjectURL = (url) => {
+        live.delete(url);
+        revoke(url);
+      };
+    });
+  }
+
   const downloadEvent = page.waitForEvent('download');
   await click('Download file');
   const received = await downloadEvent;
   assert.equal(received.suggestedFilename(), filename);
   assert.deepEqual(await readFile(await received.path()), file);
+  if (detail.stress) {
+    assert.equal(await page.evaluate(() => window.visualBlobUrls.size), 1);
+    await page.clock.fastForward(31000);
+    assert.equal(await page.evaluate(() => window.visualBlobUrls.size), 0);
+    detail.stress.blobReleased = true;
+  }
   await page.goBack();
   const search = page.getByRole('textbox', {
     name: 'Search learning resources',
