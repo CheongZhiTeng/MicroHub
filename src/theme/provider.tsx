@@ -4,13 +4,21 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type PropsWithChildren,
 } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { theme, darkTheme } from './tokens';
 export type ThemeMode = 'system' | 'light' | 'dark';
 const key = 'microhub.appearance';
+function subscribeToAppearance(onChange: () => void) {
+  const subscription = Appearance.addChangeListener(onChange);
+  return () => subscription.remove();
+}
+
+// Keep the first browser render consistent with the static auth pages.
+const staticAppearance = () => 'light' as const;
 const Context = createContext({
   theme,
   mode: 'system' as ThemeMode,
@@ -18,7 +26,11 @@ const Context = createContext({
   setMode: (_mode: ThemeMode) => {},
 });
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const system = useColorScheme();
+  const system = useSyncExternalStore(
+    subscribeToAppearance,
+    Appearance.getColorScheme,
+    staticAppearance,
+  );
   const [mode, update] = useState<ThemeMode>('system');
   const changed = useRef(false);
   const queue = useRef(Promise.resolve());

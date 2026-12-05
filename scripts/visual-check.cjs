@@ -568,6 +568,12 @@ async function main() {
         await page
           .getByRole('radio', { name: 'system appearance', exact: true })
           .click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('[aria-label="system appearance"]')
+              ?.getAttribute('aria-checked') === 'true',
+        );
         await settle();
         const emailInput = page
           .getByLabel('School email', { exact: true })
